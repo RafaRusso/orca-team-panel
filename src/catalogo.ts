@@ -54,14 +54,14 @@ export function entradaDoPreset(preset: PresetId, loc: Locale): Omit<SetupEntrad
       bots: BOTS_COMPLETA.map((b): BotSetup => ({ nome: b.nome, grupo: grupos[b.grupo].id, agente: '', faz: b.faz[loc] })),
       // A specialist is identified by (group, id): each group gets its own copy, with its own persona and memory.
       especialistas: grupos.flatMap((g) => ESPECIALISTAS.map((e) => espec(e, g.id, loc))),
-      skills: [{ id: 'memoria-viva', modo: 'atalho' }, { id: 'chamar', modo: 'atalho' }],
+      skills: [{ id: 'memoria-viva', modo: 'atalho' }, { id: 'chamar', modo: 'atalho' }], skillsGlobais: { instalar: true, modo: 'ponteiro' },
       regras: REGRAS_COMPLETA.map((id) => ({ id }))
     }
   }
   if (preset === 'minima') {
     const g = { id: 'geral', nome: loc === 'en' ? 'General' : 'Geral', emoji: '👥' }
-    return { ...base, grupos: [g], bots: [{ nome: 'Birch', grupo: g.id, agente: '', faz: ORQUESTRADOR[loc] }], especialistas: [], skills: [{ id: 'memoria-viva', modo: 'atalho' }], regras: [{ id: 'memoria-viva' }] }
+    return { ...base, grupos: [g], bots: [{ nome: 'Birch', grupo: g.id, agente: '', faz: ORQUESTRADOR[loc] }], especialistas: [], skills: [{ id: 'memoria-viva', modo: 'atalho' }], skillsGlobais: { instalar: true, modo: 'ponteiro' }, regras: [{ id: 'memoria-viva' }] }
   }
   const g = { id: 'geral', nome: loc === 'en' ? 'General' : 'Geral', emoji: '👥' }
-  return { ...base, grupos: [g], bots: [], especialistas: [], skills: [], regras: [] }
+  return { ...base, grupos: [g], bots: [], especialistas: [], skills: [], skillsGlobais: { instalar: true, modo: 'ponteiro' }, regras: [] }
 }

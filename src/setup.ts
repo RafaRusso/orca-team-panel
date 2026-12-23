@@ -14,6 +14,7 @@ import {
   agentsGrupo, agentsRaiz, blocoSoul, exigeTexto, handoffMd, leiameRaiz, projetosMd, REGRAS, textoDaRegra, textoDaSkill, VERSAO_MODELOS
 } from './modelos-setup'
 import { modeloEquipe, modeloLeiame } from './textos'
+import { planoSkillsGlobais, textoGlobal, type Destino } from './skillsglobais'
 
 const ID = /^[a-z0-9-]{1,40}$/
 const sha = (s: string) => createHash('sha256').update(s).digest('hex')
@@ -52,8 +53,10 @@ export function validaEntrada(bruto: unknown): SetupEntrada {
   const regras = (Array.isArray(e.regras) ? e.regras : []).filter((r) => REGRA_IDS.includes(r?.id as RegraId))
     .map((r) => ({ id: r.id, ...(typeof r.texto === 'string' && r.texto !== '' ? { texto: r.texto } : {}) }))
   const usuario = typeof e.usuario === 'string' ? e.usuario.trim().slice(0, 40) : ''
+  const sg = e.skillsGlobais && typeof e.skillsGlobais === 'object' ? e.skillsGlobais : null
+  const skillsGlobais = { instalar: sg ? sg.instalar === true : false, modo: sg?.modo === 'completa' ? 'completa' as const : 'ponteiro' as const }
   const grupoPadrao = typeof e.grupoPadrao === 'string' && e.grupoPadrao.trim() && e.grupoPadrao.length <= 60 && /^[\p{L}\d][\p{L}\d +&()-]*$/u.test(e.grupoPadrao.trim()) ? e.grupoPadrao.trim() : (loc === 'en' ? 'Software' : 'Software')
-  return { preset, locale: loc, base: base ? normalizaBase(base) : '', usuario, grupoPadrao, grupos: gs, bots: Array.isArray(e.bots) ? e.bots : [], especialistas, skills, regras }
+  return { preset, locale: loc, base: base ? normalizaBase(base) : '', usuario, grupoPadrao, grupos: gs, bots: Array.isArray(e.bots) ? e.bots : [], especialistas, skills, regras, skillsGlobais }
 }
 
 type Arquivo = { alvo: string; tipo: 'pasta' | 'arquivo'; conteudo: string }
@@ -102,7 +105,7 @@ export function regrasAplicaveis(e: SetupEntrada): { ativas: RegraId[]; problema
  * Builds the plan. `existe(alvo)` probes the team folder (omit it for a purely in-memory plan); `existentes` are the bot names
  * already in Orca. The hash covers the content and commands only, so it does not change when files appear on disk.
  */
-export async function montaPlano(bruto: unknown, ctx: { existe?: (alvo: string) => Promise<boolean>; existentes?: string[]; agentePadrao?: string } = {}): Promise<Plano> {
+export async function montaPlano(bruto: unknown, ctx: { existe?: (alvo: string) => Promise<boolean>; existentes?: string[]; agentePadrao?: string; destinosSkills?: Destino[] } = {}): Promise<Plano> {
   const e = validaEntrada(bruto)
   const cat = t(e.locale)
   const arquivos = arquivosDoPlano(e)
@@ -124,8 +127,16 @@ export async function montaPlano(bruto: unknown, ctx: { existe?: (alvo: string) 
     const texto = blocoSoul(filtrada, g)
     return texto ? ofertas.filter((o) => o.grupo === g.id).map((o) => ({ bot: o.bot, grupo: g.id, texto })) : []
   }) : []
-  const miolo = { v: VERSAO_MODELOS, a: arquivos.map((a) => [a.alvo, a.tipo, sha(a.conteudo)]), x: e.especialistas.map((x) => [x.grupo, x.id, sha(x.contexto + x.funcao + x.quando)]), o: ofertas.map((o) => o.comando), s: soul.map((s) => [s.bot, sha(s.texto)]), r: ativas }
-  return { hash: sha(JSON.stringify(miolo)), operacoes, ofertas, regras, soul, problemas }
+  const globais = await planoGlobais(e, ctx.destinosSkills ?? [])
+  const miolo = { v: VERSAO_MODELOS, a: arquivos.map((a) => [a.alvo, a.tipo, sha(a.conteudo)]), x: e.especialistas.map((x) => [x.grupo, x.id, sha(x.contexto + x.funcao + x.quando)]), o: ofertas.map((o) => o.comando), s: soul.map((s) => [s.bot, sha(s.texto)]), r: ativas, g: globais.map((x) => [x.alvo, sha(x.conteudo)]) }
+  return { hash: sha(JSON.stringify(miolo)), operacoes, ofertas, regras, soul, problemas, skillsGlobais: globais.map(({ conteudo: _c, caminho: _p, ...x }) => x), destinosSkills: (ctx.destinosSkills ?? []).map((d) => d.mostrar + (d.link ? ' (link)' : '')) }
+}
+
+/** Skills to install for the agents: only with a team folder (the pointer sends there) and the person's choice. */
+export async function planoGlobais(e: SetupEntrada, destinos: Destino[]) {
+  if (!e.base || !e.skillsGlobais?.instalar || !destinos.length) return []
+  const ids = e.skills.map((s) => s.id).filter((id) => id === 'memoria-viva' || e.especialistas.length > 0)
+  return planoSkillsGlobais(ids.map((id) => ({ id, texto: textoGlobal(id, textoDaSkill(id, e), e.base, e.skillsGlobais!.modo, e.locale) })), destinos)
 }
 
 /** Writes the folders and files of the plan. Never overwrites: an existing file is reported as `mantido`. */

@@ -18,10 +18,10 @@ const t = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.char
 const alvo = (dataset: Record<string, string>, extra: Record<string, unknown> = {}) => ({ dataset, closest: () => null, ...extra })
 
 async function monta(raiz: string, lista: () => unknown) {
-  process.env.EQUIPE_CONFIG_DIR = join(raiz, 'cfg'); process.env.TEAM_PANEL_BOTS_DIR = join(raiz, 'bots')
+  process.env.EQUIPE_CONFIG_DIR = join(raiz, 'cfg'); process.env.TEAM_PANEL_BOTS_DIR = join(raiz, 'bots'); process.env.TEAM_PANEL_HOME = join(raiz, 'home')
   definirIdeLocale('en'); definirConfig({}); resetarBotsCarregados(); for (const k of Object.keys(BOTS)) delete BOTS[k]
   const w = await mountWorker({ default: (o: Parameters<typeof worker.default>[0]) => worker.iniciar(o, undefined, { orcaJson: async (a: string[]) => a[0] === 'agent' ? { result: { agents: [{ id: 'claude', default: true }] } } : lista(), listaAgentes: async () => [], vigia: false, casa: join(raiz, 'bots') }), deactivate: worker.deactivate }, { host: mockHost({}) })
-  return { w, limpa: async () => { await w.deactivate(); delete process.env.TEAM_PANEL_BOTS_DIR } }
+  return { w, limpa: async () => { await w.deactivate(); delete process.env.TEAM_PANEL_BOTS_DIR; delete process.env.TEAM_PANEL_HOME } }
 }
 
 test('setup screens: consent boxes are cleared when the plan changes', () => {
@@ -64,6 +64,16 @@ test('setup screens end to end: minimal preset, nothing written until Apply, pro
     await su.clique({ su: 'avancar' }); assert.equal(st().passo, 'revisao')
     assert.equal(await existe(base), false, 'nothing written while navigating')
     const html = su.html()
+    assert.ok(html.includes('Skills for your agents (global folders)') && html.includes('~/.agents/skills/memoria-viva/SKILL.md'), 'review lists the global skill files')
+    st().passo = 'skills'
+    assert.ok(su.html().includes('data-su-globais checked') && su.html().includes('~/.agents/skills/&lt;skill&gt;/SKILL.md') && su.html().includes('they apply to every chat of that agent'))
+    st().passo = 'revisao'
+    // The global install is its own choice in the review: turning it off re-plans without global files.
+    const espera = async () => { for (let i = 0; i < 50 && st().ocupado; i++) await new Promise((r) => setTimeout(r, 20)) }
+    su.muda({ dataset: { suGlobais: '' }, checked: false, closest: () => null }); await new Promise((r) => setTimeout(r, 10)); await espera()
+    assert.ok(su.html().includes('Not installing skills for the agents.') && su.html().includes('~/.agents/skills') && st().plano.skillsGlobais.length === 0)
+    su.muda({ dataset: { suGlobais: '' }, checked: true, closest: () => null }); await new Promise((r) => setTimeout(r, 10)); await espera()
+    assert.ok(st().plano.skillsGlobais.length > 0)
     assert.ok(html.includes('data-su-consent="Rowan"') && !html.includes('data-su-consent="Rowan" checked'), 'consent box unticked by default')
     assert.ok(html.includes('kit-instalado.json') && html.includes('will be offered as a card'))
     await su.clique({ su: 'aplicar' })
@@ -88,7 +98,7 @@ test('setup screens end to end: minimal preset, nothing written until Apply, pro
     assert.ok(su.html().includes('data-su-gravar="Rowan"') && su.html().includes('GOLDEN RULE'))
     assert.equal(await readFile(join(raiz, 'bots', 'rowan', 'SOUL.md'), 'utf8'), ORIGINAL, 'preview writes nothing')
     await su.clique({ suGravar: 'Rowan' })
-    assert.ok((await readFile(join(raiz, 'bots', 'rowan', 'SOUL.md'), 'utf8')).includes('<!-- team-panel:inicio v1 -->'))
+    assert.ok((await readFile(join(raiz, 'bots', 'rowan', 'SOUL.md'), 'utf8')).includes('<!-- team-panel:inicio v2 -->'))
     await su.clique({ suDesfazer: 'Rowan' })
     assert.equal(await readFile(join(raiz, 'bots', 'rowan', 'SOUL.md'), 'utf8'), ORIGINAL)
     // Again, then the owner edits outside the block: undo shows a preview and removes only our block on confirm.

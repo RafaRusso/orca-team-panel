@@ -3,7 +3,7 @@
   "manifestVersion": 2,
   "id": "team-panel",
   "name": "Team Panel",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Live dashboard for your Orca bots and optional specialists: see who is working now, who is waiting for you, work history, and delegation flow by side. Works out of the box with your Orca bots or with an optional local team folder. English and Portuguese (Brazil), Windows/macOS/Linux, local-only (no network).",
   "author": {
     "name": "Rafael Russo",

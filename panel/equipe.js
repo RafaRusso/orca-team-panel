@@ -7,6 +7,7 @@ import { fotoGrande } from './fotos.js'
 import { PADROES } from './padroes.js'
 import { alterna, compoe, MAX_RESPOSTA, telaResposta } from './resposta.js'
 import { criaSetup } from './setup.js'
+import { criaManutencao } from './manutencao.js'
 import { detectaLocale, getLocale, resolveLocale, setLocale, T } from './textos.js'
 const api = window.orca
 const vista = document.getElementById('vista')
@@ -231,6 +232,7 @@ function desenha() {
   if (tela.nome === 'conversa') h = conversa()
   else if (tela.nome === 'resposta') h = telaResposta(tela, { t, T, retrato })
   else if (tela.nome === 'setup') h = montagem.html()
+  else if (tela.nome === 'manutencao' && manut.ativo()) h = manut.html()
   else if (tela.nome === 'entrada') h = `<button type="button" class="volta" data-volta="${t(tela.de)}">${t(T.voltar)}</button> <button type="button" class="volta" data-conversa data-id="${t(tela.m.id)}" data-lado-de="${t(tela.m.lado)}" data-arquivo="${t(tela.arquivo)}">${t(T.verConversa)}</button><article class="entrada">${texto(tela.texto)}</article>`
   else if (tela.nome === 'membro') {
     const m = tela.m
@@ -239,7 +241,7 @@ function desenha() {
   } else if (dados?.lendo) h = `<p class="detalhe" role="status">${t(T.lendo)}</p>`
   else if (dados && !dados.ok) h = `<p class="aviso" role="alert">${t(falha || dados.erro)}</p>`
   else if (!dados) h = falha ? `<p class="aviso" role="alert">${t(falha)}</p>` : `<p class="detalhe">${t(T.lendo)}</p>`
-  else h = (falha ? `<p class="aviso" role="alert">${t(falha)} ${t(T.mostrandoUltima)}</p>` : '') + (modo === 'fluxo' ? fluxo() : equipe())
+  else h = avisoManutencao() + (falha ? `<p class="aviso" role="alert">${t(falha)} ${t(T.mostrandoUltima)}</p>` : '') + (modo === 'fluxo' ? fluxo() : equipe())
   const vis = dados?.ok ? dados.membros.filter((m) => lado === 'tudo' || m.lado === lado) : []
   const n = vis.filter((m) => situacao(m) === 'trabalhando').length
   const w = vis.filter((m) => situacao(m) === 'espera').length
@@ -320,9 +322,21 @@ async function enviaResposta() {
   void lePerguntasBot(true)
 }
 // Team setup screen: text fields update the plan state without redrawing (keeps the cursor); boxes and selects redraw.
+const manut = criaManutencao(api, { t, T, aoMudar: () => { if (tela.nome === 'manutencao') { ultimoHtml = ''; desenha() } }, aoFechar: async (mudou) => { tela = { nome: 'equipe' }; ultimoHtml = ''; desenha(); await leManutencao(); if (mudou) await relerTudo() } })
+/** Maintenance availability: the header button when a team was set up by Configure, and a short notice when its templates are older. */
+let manutInfo = { disponivel: false, novo: false }
+async function leManutencao() {
+  try { const r = await api.plugin.request('equipe.manutencao.estado'); manutInfo = { disponivel: !!r?.disponivel, novo: !!r?.novo } } catch { manutInfo = { disponivel: false, novo: false } }
+  if (typeof document === 'undefined' || !document?.getElementById) return
+  const b = document.getElementById('manutencao'); if (b) b.hidden = !manutInfo.disponivel
+  if (tela.nome === 'equipe' && manutInfo.novo) { ultimoHtml = ''; desenha() }
+}
+async function abreManutencao(modo = 'atualizar') { tela = { nome: 'manutencao' }; ultimoHtml = ''; await manut.abre(modo) }
+const avisoManutencao = () => manutInfo.novo ? `<p class="aviso" role="status">${t(T.mt.aviso)} <button type="button" data-manutencao>${t(T.mt.botao)}</button></p>` : ''
 const montagem = criaSetup(api, { t, T, dados: () => dados, aoMudar: () => { if (tela.nome === 'setup') { ultimoHtml = ''; desenha() } }, aoFechar: async (mudou) => { montagem.fecha(); tela = { nome: 'equipe' }; ultimoHtml = ''; desenha(); if (mudou) await relerTudo() } })
 async function abreMontagem() { const e = await api.plugin.request('equipe.estado').catch(() => null); tela = { nome: 'setup' }; montagem.abre(e) }
 for (const ev of ['input', 'change']) document.addEventListener(ev, (e) => {
+  if (tela.nome === 'manutencao' && e.target instanceof Element && e.target.closest('[data-manut]')) { if (ev === 'change') manut.muda(e.target); return }
   if (tela.nome !== 'setup' || !(e.target instanceof Element) || !e.target.closest('[data-setup]')) return
   const tipo = e.target.type, redesenha = ev === 'change' && (tipo === 'checkbox' || tipo === 'radio' || e.target.tagName === 'SELECT')
   if (ev === 'input' && (tipo === 'checkbox' || tipo === 'radio')) return
@@ -422,6 +436,8 @@ document.addEventListener('click', async (e) => {
     else if (d.novo) { document.getElementById('grupos').innerHTML = nomesGrupos(d.novo).map((g) => `<option value="${t(g)}">`).join(''); iniciar(d.novo) }
     else if ('configurar' in d) await abreAssistente()
     else if ('montar' in d) await abreMontagem()
+    else if ('manutencao' in d) await abreManutencao(d.manutencao === 'remover' ? 'remover' : 'atualizar')
+    else if (tela.nome === 'manutencao' && b.closest('[data-manut]')) await manut.clique(d)
     else if (tela.nome === 'setup' && b.closest('[data-setup]')) await montagem.clique(d, b)
     else if ('atualizar' in d) await relerTudo()
     else if (d.novoGrupo) editor.abreGrupo(d.novoGrupo)
@@ -519,7 +535,7 @@ const assist = assistente(api, async () => {
 }, (loc) => {
   aplicaIdioma(loc)
   desenha()
-}, () => abreMontagem())
+}, () => abreMontagem(), (modo) => abreManutencao(modo), () => manutInfo.disponivel)
 async function abreAssistente() { assist.abre(await api.plugin.request('equipe.estado')) }
 
 // Sync IDE locale (`window.orca.locale`) with worker before first render; never auto-open the assistant.
@@ -531,4 +547,5 @@ try {
 } catch { /* worker unavailable: keep IDE locale */ }
 desenha()
 await atualiza()
+void leManutencao()
 setInterval(atualiza, PADROES.leituraTelaMs)

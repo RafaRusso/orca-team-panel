@@ -34,7 +34,7 @@ export function criaSetup(api, { t, T, dados, aoMudar, aoFechar }) {
       const r = await chama('equipe.setup.preset', { preset, locale: getLocale() })
       if (!r.ok) throw new Error(r.erro)
       const base = st.entrada?.base ?? r.entrada.base
-      st.entrada = { ...r.entrada, base: base || '' }; st.catalogo = r.catalogo; st.agentes = r.agentes; st.plano = null; st.consent = {}
+      st.entrada = { ...r.entrada, base: base || '' }; st.catalogo = r.catalogo; st.agentes = r.agentes; st.destinosSkills = r.destinosSkills ?? []; st.plano = null; st.consent = {}
     } catch (e) { st.erro = e?.message || S().erroGeral } finally { st.ocupado = false; aoMudar() }
   }
 
@@ -185,7 +185,9 @@ export function criaSetup(api, { t, T, dados, aoMudar, aoFechar }) {
     skills: () => {
       const s = S(), e = st.entrada, tem = (id) => e.skills.find((x) => x.id === id)
       const linha = (id, bloqueada) => `<fieldset class="resp-questao"><legend><label class="linha-check"><input type="checkbox" data-su-skill="${id}"${marcado(tem(id))}${bloqueada ? ' disabled' : ''}> ${t(s.skills[id][0])}</label></legend><p class="detalhe">${t(s.skills[id][1])}</p>${bloqueada ? `<p class="detalhe">${t(s.skillPrecisa[id])}</p>` : ''}${tem(id) ? `<label class="linha-check"><input type="radio" name="modo-${id}" data-su-modo="${id}" value="atalho"${marcado(tem(id).modo === 'atalho')}> ${t(s.modoAtalho)}</label><label class="linha-check"><input type="radio" name="modo-${id}" data-su-modo="${id}" value="copia"${marcado(tem(id).modo === 'copia')}> ${t(s.modoCopia)}</label>` : ''}</fieldset>`
-      return cab(s.skillsTitulo, s.skillsAjuda) + linha('memoria-viva', !e.base) + linha('chamar', !e.base || !e.especialistas.length) + botoes()
+      const sg = e.skillsGlobais ?? { instalar: false, modo: 'ponteiro' }, algum = e.base && e.skills.length
+      const globais = `<fieldset class="resp-questao"><legend><label class="linha-check"><input type="checkbox" data-su-globais${marcado(sg.instalar && algum)}${algum ? '' : ' disabled'}> ${t(s.globaisTitulo)}</label></legend><p class="detalhe">${t(s.globaisAjuda)}</p>${st.destinosSkills?.length ? `<ul class="su-lista">${st.destinosSkills.map((d) => `<li><code>${t(d)}/&lt;skill&gt;/SKILL.md</code></li>`).join('')}</ul>` : ''}${sg.instalar && algum ? `<label class="linha-check"><input type="radio" name="modo-globais" data-su-globais-modo value="ponteiro"${marcado(sg.modo !== 'completa')}> ${t(s.globaisPonteiro)}</label><label class="linha-check"><input type="radio" name="modo-globais" data-su-globais-modo value="completa"${marcado(sg.modo === 'completa')}> ${t(s.globaisCompleta)}</label>` : ''}<p class="detalhe">${t(s.globaisSoul)}</p></fieldset>`
+      return cab(s.skillsTitulo, s.skillsAjuda) + linha('memoria-viva', !e.base) + linha('chamar', !e.base || !e.especialistas.length) + globais + botoes()
     },
     regras: () => {
       const s = S(), e = st.entrada
@@ -200,8 +202,10 @@ export function criaSetup(api, { t, T, dados, aoMudar, aoFechar }) {
       const ops = p.operacoes.map((o) => `<li><code>${t(o.alvo || '.')}</code> · ${t(estadoTxt(o.estado))}</li>`).join('')
       const ofertas = p.ofertas.map((o) => `<li><b>${t(o.bot)}</b> · ${t(o.existe ? s.jaExisteNaoRecria : s.seraOferecido)}</li>`).join('')
       const souls = p.soul.map((x) => `<fieldset class="resp-questao"><legend><b>${t(x.bot)}</b></legend><pre class="resp-previa">${t(x.texto)}</pre><label class="linha-check"><input type="checkbox" data-su-consent="${t(x.bot)}"${marcado(st.consent[x.bot])}> ${t(s.permito(x.bot))}</label><p class="detalhe">${t(s.permitoDetalhe)}</p></fieldset>`).join('')
+      const globais = (p.skillsGlobais ?? []).map((g) => `<li><code>${t(g.alvo)}</code> · ${t(s.globaisEstado[g.estado] ?? g.estado)}</li>`).join('')
       return cab(s.revisaoTitulo, s.revisaoAjuda) + (p.problemas.length ? `<div class="aviso">${p.problemas.map((x) => `<p>${t(x)}</p>`).join('')}</div>` : '') +
         `<h3>${t(s.pastasArquivos)}</h3>${ops ? `<ul class="su-lista">${ops}</ul>` : `<p class="detalhe">${t(s.nadaNaPasta)}</p>`}<h3>${t(s.botsOferecidos)}</h3>${ofertas ? `<ul class="su-lista">${ofertas}</ul>` : `<p class="detalhe">${t(s.nenhumBot)}</p>`}` +
+        (st.entrada.base && st.entrada.skills.length ? `<h3>${t(s.globaisRevisao)}</h3><fieldset class="resp-questao"><legend><label class="linha-check"><input type="checkbox" data-su-globais${st.entrada.skillsGlobais?.instalar ? ' checked' : ''}> ${t(s.globaisTitulo)}</label></legend><p class="detalhe">${t(s.globaisAjuda)}</p>${(p.destinosSkills ?? []).length ? `<ul class="su-lista">${p.destinosSkills.map((d) => `<li><code>${t(d)}</code></li>`).join('')}</ul>` : ''}${globais ? `<ul class="su-lista">${globais}</ul>` : `<p class="detalhe">${t(s.globaisNada)}</p>`}</fieldset>` : '') +
         (souls ? `<h3>${t(s.soulTitulo)}</h3><p class="detalhe">${t(s.soulAjuda)}</p>${souls}` : '') +
         botoes(`<button type="button" data-su="revisar"${st.ocupado ? ' disabled' : ''}>${t(s.revisarDeNovo)}</button><button type="button" class="acao-primaria" data-su="aplicar"${st.ocupado ? ' disabled' : ''}>${t(s.aplicar)}</button>`)
     },
@@ -242,7 +246,8 @@ export function criaSetup(api, { t, T, dados, aoMudar, aoFechar }) {
     },
     fim: () => {
       const s = S(), pend = st.bots.filter((b) => b.etapa === 'pendente').map((b) => b.nome)
-      return cab(s.fimTitulo) + `<ul><li>${t(s.fimGrupos(st.entrada.grupos.length))}</li><li>${t(s.fimBots(st.entrada.bots.length, pend))}</li><li>${t(s.fimRefazer)}</li></ul>` + botoes()
+      return cab(s.fimTitulo) + `<ul><li>${t(s.fimGrupos(st.entrada.grupos.length))}</li><li>${t(s.fimBots(st.entrada.bots.length, pend))}</li><li>${t(s.fimRefazer)}</li></ul>` +
+        ((st.plano?.skillsGlobais ?? []).some((g) => g.estado === 'novo' || g.estado === 'atualizar') ? `<p><button type="button" data-su="desfazerSkills"${st.ocupado ? ' disabled' : ''}>${t(s.globaisDesfazer)}</button> <span class="detalhe" role="status">${t(st.skillsDesfeitas ?? '')}</span></p>` : '') + botoes()
     }
   }
   const promptTexto = (p) => {
@@ -272,6 +277,11 @@ export function criaSetup(api, { t, T, dados, aoMudar, aoFechar }) {
       try { await navigator.clipboard.writeText(promptTexto(st.plano)); st.copiado = S().copiado } catch { st.copiado = S().copieAMao }
       return aoMudar()
     }
+    if (d.su === 'desfazerSkills') {
+      st.ocupado = true; aoMudar()
+      try { const r = await chama('equipe.setup.desfazerSkills'); st.skillsDesfeitas = r.ok ? S().globaisDesfeitas(r.removidos, r.mantidos) : r.erro || S().erroGeral } catch { st.skillsDesfeitas = S().erroGeral } finally { st.ocupado = false; aoMudar() }
+      return
+    }
     if (d.suPrevia) return previa(d.suPrevia)
     if (d.suGravar) return completa(d.suGravar)
     if (d.suDesfazer) return desfaz(d.suDesfazer)
@@ -297,7 +307,9 @@ export function criaSetup(api, { t, T, dados, aoMudar, aoFechar }) {
       if (!e.especialistas.length) e.skills = e.skills.filter((s) => s.id !== 'chamar')
       aoMudar()
     }
-    else if (d.suSkill) { e.skills = e.skills.filter((s) => s.id !== d.suSkill); if (alvo.checked) e.skills.push({ id: d.suSkill, modo: 'atalho' }); aoMudar() }
+    else if (d.suSkill) { e.skills = e.skills.filter((s) => s.id !== d.suSkill); if (alvo.checked) { e.skills.push({ id: d.suSkill, modo: 'atalho' }); if (!e.skillsGlobais) e.skillsGlobais = { instalar: true, modo: 'ponteiro' } } aoMudar() }
+    else if ('suGlobais' in d) { e.skillsGlobais = { modo: e.skillsGlobais?.modo ?? 'ponteiro', instalar: !!alvo.checked }; if (st.passo === 'revisao') { void revisa(); return } aoMudar() }
+    else if ('suGlobaisModo' in d) { e.skillsGlobais = { instalar: true, modo: alvo.value === 'completa' ? 'completa' : 'ponteiro' } }
     else if (d.suModo) { const s = e.skills.find((x) => x.id === d.suModo); if (s) s.modo = alvo.value === 'copia' ? 'copia' : 'atalho' }
     else if (d.suRegra) {
       const atual = e.regras.find((r) => r.id === d.suRegra)

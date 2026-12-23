@@ -36,6 +36,16 @@ export const SU = {
     skillPrecisa: { 'memoria-viva': 'Needs a team folder.', chamar: 'Needs a team folder and at least one specialist.' },
     modoAtalho: 'Pointer: the bot reads the file in the team folder (one source, never out of date). Recommended.',
     modoCopia: 'Also copy into the bot folder (skills/). Some agents may read it there; the copy can get out of date.',
+    globaisTitulo: 'Install the skills for your agents',
+    globaisAjuda: 'Agents only see skills in their own global folders. These are global: they apply to every chat of that agent, not only to your bots. Files go to:',
+    globaisPonteiro: 'Short pointer (recommended): same name and description, and it tells the agent to read the copy in the team folder, so it never gets out of date.',
+    globaisCompleta: 'Full copy of the skill (can get out of date when the team folder copy changes).',
+    globaisSoul: 'The SOUL of each bot also points to the team folder, for anyone who prefers not to install globally.',
+    globaisRevisao: 'Skills for your agents (global folders)',
+    globaisEstado: { novo: 'new', atualizar: 'update (installed by Team Panel before)', igual: 'already up to date', editada: 'you edited it: kept; the new text goes next to it', pular: 'skipped: a skill with this name already exists and is not from Team Panel, or the folder is a link' },
+    globaisNada: 'Not installing skills for the agents.',
+    globaisDesfazer: 'Remove the skills Team Panel installed for the agents',
+    globaisDesfeitas: (r, m) => m ? `Removed ${r}; kept ${m} that were changed after installing.` : `Removed ${r}.`,
     regrasTitulo: 'Bot rules', regrasAjuda: 'Tick the rules your bots should follow. Open each one to see and edit the exact text.',
     exige: (x) => `Requires: ${x}.`, verTexto: 'See and edit the text', textoEditavel: 'Up to 2000 characters. Your edit is what will be written.',
     revisaoTitulo: 'Review', revisaoAjuda: 'This is everything that will happen. Nothing has been written yet.', semPlano: 'The plan could not be built.',
@@ -99,6 +109,16 @@ export const SU = {
     skillPrecisa: { 'memoria-viva': 'Precisa da pasta da equipe.', chamar: 'Precisa da pasta da equipe e de pelo menos um especialista.' },
     modoAtalho: 'Atalho: o bot lê o arquivo na pasta da equipe (uma fonte só, nunca desatualizada). Recomendado.',
     modoCopia: 'Copiar também para a pasta do bot (skills/). Alguns agentes podem ler ali; a cópia pode ficar desatualizada.',
+    globaisTitulo: 'Instalar as skills para os seus agentes',
+    globaisAjuda: 'Os agentes só enxergam skills nas pastas globais deles. Estas são globais: valem para todos os chats daquele agente, não só para os seus bots. Os arquivos vão para:',
+    globaisPonteiro: 'Atalho curto (recomendado): mesmo nome e descrição, e manda o agente ler a cópia na pasta da equipe, então nunca fica desatualizado.',
+    globaisCompleta: 'Cópia completa da skill (pode ficar desatualizada quando a cópia da pasta da equipe mudar).',
+    globaisSoul: 'A SOUL de cada bot também aponta para a pasta da equipe, para quem preferir não instalar globalmente.',
+    globaisRevisao: 'Skills para os seus agentes (pastas globais)',
+    globaisEstado: { novo: 'nova', atualizar: 'atualizar (instalada antes pelo Team Panel)', igual: 'já está igual', editada: 'você editou: mantida; o texto novo vai ao lado', pular: 'pulada: já existe uma skill com este nome que não é do Team Panel, ou a pasta é um link' },
+    globaisNada: 'Sem instalar skills para os agentes.',
+    globaisDesfazer: 'Remover as skills que o Team Panel instalou para os agentes',
+    globaisDesfeitas: (r, m) => m ? `Removidas ${r}; mantidas ${m} que foram alteradas depois de instaladas.` : `Removidas ${r}.`,
     regrasTitulo: 'Regras dos bots', regrasAjuda: 'Marque as regras que seus bots devem seguir. Abra cada uma para ver e editar o texto exato.',
     exige: (x) => `Exige: ${x}.`, verTexto: 'Ver e editar o texto', textoEditavel: 'Até 2000 caracteres. O que você editar é o que será gravado.',
     revisaoTitulo: 'Revisão', revisaoAjuda: 'É tudo o que vai acontecer. Nada foi gravado ainda.', semPlano: 'Não consegui montar o plano.',
@@ -125,5 +145,31 @@ export const SU = {
     fimTitulo: 'Sua equipe está pronta', fimGrupos: (n) => `${n} grupo(s) no painel.`,
     fimBots: (n, pend) => pend.length ? `${n} bot(s) no plano; ainda esperando: ${pend.join(', ')}.` : `${n} bot(s) no plano.`,
     fimRefazer: 'Você pode rodar esta montagem de novo quando quiser: arquivos e bots que já existem são mantidos.'
+  }
+}
+export const MT = {
+  en: {
+    botao: 'Update skills and rules', aviso: 'There are new skills and rules for your team.', sair: '← Back to the panel', fechar: 'Close', cancelar: 'Cancel', lendo: 'Reading…', erro: 'Something went wrong. Nothing was changed.',
+    titulo: 'Update skills and rules', ajuda: 'Uses what you chose in Configure. Nothing is written until you click Update. Skills you edited are kept; bots only change if you tick them.',
+    base: 'Team folder skills', globais: 'Skills for your agents (global folders)', souls: 'Bot SOUL blocks',
+    estado: { novo: 'new', atualizar: 'will be updated', igual: 'already up to date', editada: 'edited by you: kept', pular: 'skipped', bloqueado: 'blocked', criado: 'done', mantido: 'kept', erro: 'error' },
+    verPrevia: 'See the final SOUL', permito: (b) => `Update the SOUL of ${b}`, textoParaColar: 'Text to paste by hand',
+    nadaAMudar: 'Everything is up to date.', aplicar: 'Update', aplicado: 'Updated.', desfazer: 'Undo this update', desfeito: (r, m) => m ? `Restored ${r}; kept ${m} that changed after the update.` : `Restored ${r}.`,
+    configurarTitulo: 'Maintenance', configurarDica: 'Already set up your team? Update its skills and rules without running this setup again.',
+    remover: 'Remove the skills Team Panel installed', removerAjuda: 'Removes from the agents\' skill folders only the files Team Panel installed and nobody changed since. Skills you edited, and any other skill, stay.',
+    removerLista: 'Will be removed:', manterLista: 'Will stay (changed after installing, or outside the skill folders):', nadaARemover: 'There are no skills installed by Team Panel to remove.',
+    confirmarRemover: 'Remove these files', removidas: (r, m) => m ? `Removed ${r}; kept ${m}.` : `Removed ${r}.`
+  },
+  'pt-BR': {
+    botao: 'Atualizar skills e regras', aviso: 'Há skills e regras novas para a sua equipe.', sair: '← Voltar ao painel', fechar: 'Fechar', cancelar: 'Cancelar', lendo: 'Lendo…', erro: 'Algo deu errado. Nada foi alterado.',
+    titulo: 'Atualizar skills e regras', ajuda: 'Usa o que você escolheu no Configurar. Nada é gravado até você clicar em Atualizar. Skills que você editou ficam como estão; os bots só mudam se você marcar.',
+    base: 'Skills da pasta da equipe', globais: 'Skills para os seus agentes (pastas globais)', souls: 'Blocos da SOUL dos bots',
+    estado: { novo: 'nova', atualizar: 'será atualizada', igual: 'já está igual', editada: 'editada por você: mantida', pular: 'pulada', bloqueado: 'bloqueado', criado: 'feito', mantido: 'mantido', erro: 'erro' },
+    verPrevia: 'Ver a SOUL final', permito: (b) => `Atualizar a SOUL de ${b}`, textoParaColar: 'Texto para colar à mão',
+    nadaAMudar: 'Tudo já está atualizado.', aplicar: 'Atualizar', aplicado: 'Atualizado.', desfazer: 'Desfazer esta atualização', desfeito: (r, m) => m ? `Restaurados ${r}; mantidos ${m} que mudaram depois da atualização.` : `Restaurados ${r}.`,
+    configurarTitulo: 'Manutenção', configurarDica: 'Já montou a sua equipe? Atualize as skills e regras sem refazer esta montagem.',
+    remover: 'Remover as skills que o Team Panel instalou', removerAjuda: 'Remove das pastas de skills dos agentes só os arquivos que o Team Panel instalou e que ninguém mudou depois. Skills que você editou, e qualquer outra skill, ficam.',
+    removerLista: 'Serão removidos:', manterLista: 'Ficam (mudaram depois da instalação, ou estão fora das pastas de skills):', nadaARemover: 'Não há skills instaladas pelo Team Panel para remover.',
+    confirmarRemover: 'Remover estes arquivos', removidas: (r, m) => m ? `Removidos ${r}; mantidos ${m}.` : `Removidos ${r}.`
   }
 }

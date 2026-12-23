@@ -159,7 +159,7 @@ test('setup apply: creates everything with wx, a second run creates nothing, han
     assert.ok(r1.every((r) => r.estado === 'criado'), JSON.stringify(r1.filter((r) => r.estado !== 'criado')))
     for (const f of ['AGENTS.md', 'skills/memoria-viva/SKILL.md', 'skills/chamar/SKILL.md', 'kit-instalado.json', 'personal/HANDOFF.md', 'work/diario']) assert.ok(await existe(join(base, ...f.split('/'))), f)
     const kit = JSON.parse(await readFile(join(base, 'kit-instalado.json'), 'utf8'))
-    assert.deepEqual([kit.origem, kit.versaoModelos, kit.grupos], ['team-panel', 1, ['personal', 'work']])
+    assert.deepEqual([kit.origem, kit.versaoModelos, kit.grupos], ['team-panel', 2, ['personal', 'work']])
     await writeFile(join(base, 'AGENTS.md'), 'mine\r\n')
     const r2 = await aplicarPasta(e)
     assert.ok(r2.every((r) => r.estado !== 'criado'), 'second run creates nothing')
@@ -212,10 +212,10 @@ test('installed agents: default first, invalid ids dropped, Orca failure gives a
 
 async function monta(raiz: string, lerOrca: (a: string[]) => Promise<any>) {
   process.env.EQUIPE_CONFIG_DIR = join(raiz, 'cfg')
-  process.env.TEAM_PANEL_BOTS_DIR = join(raiz, 'bots')
+  process.env.TEAM_PANEL_BOTS_DIR = join(raiz, 'bots'); process.env.TEAM_PANEL_HOME = join(raiz, 'home')
   definirConfig({}); resetarBotsCarregados(); for (const k of Object.keys(BOTS)) delete BOTS[k]
   const w = await mountWorker({ default: (o: Parameters<typeof worker.default>[0]) => worker.iniciar(o, undefined, { orcaJson: lerOrca, listaAgentes: async () => [], vigia: false, casa: join(raiz, 'bots') }), deactivate: worker.deactivate }, { host: mockHost({}) })
-  return { w, cfg: join(raiz, 'cfg'), limpa: async () => { await w.deactivate(); delete process.env.TEAM_PANEL_BOTS_DIR } }
+  return { w, cfg: join(raiz, 'cfg'), limpa: async () => { await w.deactivate(); delete process.env.TEAM_PANEL_BOTS_DIR; delete process.env.TEAM_PANEL_HOME } }
 }
 
 test('worker setup: preset → plan → apply writes the folder first and the config only on success; stale plan refused; specialists created', async () => {
@@ -303,4 +303,21 @@ test('bridge size: the largest plan (Complete, PT-BR, long folder path) stays we
   const p = await montaPlano(entrada('completa', 'pt-BR', base))
   const tam = Buffer.byteLength(JSON.stringify({ ok: true, plano: p }))
   assert.ok(tam < 50_000, `plan size ${tam}`)
+})
+test('chamar skill (1.2.1): complete and neutral, tells how to open workers in Orca, sealed; SOUL has the coordinator rule', async () => {
+  const { textoDaSkill, leSelo, corpoDaSkill, blocoSoul } = await import('./modelos-setup')
+  for (const loc of ['en', 'pt-BR'] as const) {
+    const e = entrada('completa', loc, ABS)
+    const s = textoDaSkill('chamar', e)
+    for (const k of ['orca orchestration worker-start', '--spec-file', '--agent', '--worktree new-child', "--worktree 'path:", 'orca bot item add', '--item <n>', 'orca agent installed', '/personas/<id>.md', 'orca orchestration send --to dispatch:', `${ABS}/skills/memoria-viva/SKILL.md`, '--task-title'])
+      assert.ok(s.includes(k), `${loc}: ${k}`)
+    for (const g of e.grupos) assert.ok(s.includes(`\`${g.id}\``), 'groups listed')
+    assert.ok(!/\{\{|rafae|Rafael|G:\/|Drive|projectengine|GitLab|GMUD|Aurea|kiro\b/i.test(s), `${loc}: neutral`)
+    assert.deepEqual(leSelo(s), { nossa: true, intacta: true, versao: 2 })
+    assert.equal(leSelo(s.replace('Lead', 'Leed').replace('Conduzir', 'Condusir')).intacta, false, 'an edit breaks the seal')
+    assert.ok(corpoDaSkill(s).startsWith('---\nname: chamar\ndescription: ') && !corpoDaSkill(s).includes('team-panel-'))
+    const bloco = blocoSoul(e, e.grupos[0])!
+    assert.ok(bloco.includes('orca orchestration worker-start') && (loc === 'en' ? bloco.includes('I am a coordinator') : bloco.includes('Sou coordenador')), 'coordinator rule in the SOUL')
+    assert.ok(bloco.includes('<!-- team-panel:inicio v2 -->'))
+  }
 })

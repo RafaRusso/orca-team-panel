@@ -38,6 +38,9 @@ Guide for contributors and AI agents working on this Orca plugin. Read before ed
 | Team setup: SOUL block write, backup and undo; optional skill copy into the bot | `src/soulbot.ts`, `src/skillbot.ts` |
 | Team setup: worker requests (`equipe.setup.*`) | `src/setup-worker.ts` |
 | Team setup: screens and texts | `panel/setup.js`, `panel/textos-setup.js` |
+| Complete neutral `chamar` skill (how a bot opens workers) | `src/skill-chamar.ts` |
+| Update skills and rules (maintenance: saved setup, one preview, journaled undo) | `src/manutencao.ts`, `panel/manutencao.js`, `equipe.manutencao.*` |
+| Skills for the agents' global folders (`~/.agents/skills`, `~/.kiro|.claude|.codex/skills`), record and undo | `src/skillsglobais.ts` |
 | Optional work log skill (`<team folder>/skills/memoria-viva/SKILL.md`) | `src/skill.ts` (`instalarSkill`, `modeloSkill`), `equipe.skill.instalar` |
 | Pending bot questions (`orca bot item list`) & direct reply (`orca agent send`) | `src/perguntas.ts`, `orcaEnvia` in `src/agentes.ts`, `panel/resposta.js` |
 | Worker ↔ Panel protocol types | `src/protocol.ts` |
@@ -93,6 +96,7 @@ Tests run in temporary directories using `TEAM_PANEL_CONFIG_DIR` / `EQUIPE_CONFI
 - **Binary resolution** for both, in order (`src/agentes.ts`): `ORCA_CLI_COMMAND` env var, then OS-specific paths (`orca.exe` on Windows, `Orca.app/.../orca` on macOS, `orca-ide` on Linux — never falling back to bare `orca` on Linux to avoid GNOME Orca screen reader).
 - **Orca bot directory (`~/.orca/bots/<bot>`):** read (`bot.json`, `avatar.png`/`.jpg`, `SOUL.md`, `AGENTS.md`). The only write is `SOUL.md` (marked block) and, in copy mode, `skills/<skill>/SKILL.md`, both only from the team setup after the person's per-bot permission and the exact preview (`src/soulbot.ts`, `src/skillbot.ts`). Never `AGENTS.md`, `CLAUDE.md`, `bot.json`, `MEMORY.md`, `memory/`. Tests use `TEAM_PANEL_BOTS_DIR`.
 - **Orca mascot assets:** read-only from the local Orca installation when present; falls back silently to emoji/initial if absent.
+- **Agents' global skill folders:** only `<folder>/memoria-viva/SKILL.md` and `<folder>/chamar/SKILL.md` in `~/.agents/skills` and, when the agent folder exists, `~/.kiro/skills`, `~/.claude/skills`, `~/.codex/skills`; only on Apply when the person kept the option; skill folders of another origin are skipped, links refused, every file recorded in `skills-globais.json` for undo. Tests set `TEAM_PANEL_HOME` (and never fall back to the real home under the test runner).
 - **Writable locations:** `~/.orca-team-panel` (or `TEAM_PANEL_CONFIG_DIR` / `EQUIPE_CONFIG_DIR`: config, `setup-bots.json`, `backups/bots/<id>/`), the optional user-selected team folder, and a bot's `SOUL.md` as above.
 
 ## Work log format (optional)

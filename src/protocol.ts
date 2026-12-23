@@ -62,6 +62,8 @@ export type SetupEntrada = {
   preset: PresetId; locale: Locale; base: string; usuario: string; grupoPadrao: string
   grupos: GrupoSetup[]; bots: BotSetup[]; especialistas: EspecialistaSetup[]
   skills: { id: SkillId; modo: 'atalho' | 'copia' }[]
+  /** Install the skills in the agents' global skill folders (~/.agents/skills and the agents found). Pointer by default. */
+  skillsGlobais?: { instalar: boolean; modo: 'ponteiro' | 'completa' }
   regras: { id: RegraId; texto?: string }[]
 }
 export type OperacaoPlano = { alvo: string; tipo: 'pasta' | 'arquivo' | 'especialista'; estado: 'novo' | 'mantido' }
@@ -70,6 +72,9 @@ export type RegraPrevia = { id: RegraId; titulo: string; texto: string; exige: s
 export type Plano = {
   hash: string; operacoes: OperacaoPlano[]; ofertas: Oferta[]; regras: RegraPrevia[]
   soul: { bot: string; grupo: string; texto: string }[]; problemas: string[]
+  skillsGlobais: { agente: string; skill: SkillId; alvo: string; estado: 'novo' | 'atualizar' | 'igual' | 'editada' | 'pular'; motivo?: string }[]
+  /** Agents' skill folders found (shown in the review even when the person turns the global install off). */
+  destinosSkills: string[]
 }
 export type ItemResultado = { alvo: string; estado: 'criado' | 'igual' | 'mantido' | 'bloqueado' | 'erro'; motivo?: string }
 export type CatalogoEspecialista = { id: string; nome: string; funcao: string; quando: string; contexto: string }
@@ -84,13 +89,19 @@ export type PerguntaBot = { botId: string; botNome: string; item: string; numero
 
 declare module 'orca' {
   interface PluginRequests {
-    'equipe.setup.preset': { input: { preset: PresetId; locale?: string }; output: { ok: boolean; erro?: string; entrada?: SetupEntrada; catalogo: CatalogoEspecialista[]; agentes: string[] } }
+    'equipe.setup.preset': { input: { preset: PresetId; locale?: string }; output: { ok: boolean; erro?: string; entrada?: SetupEntrada; catalogo: CatalogoEspecialista[]; agentes: string[]; destinosSkills: string[] } }
     'equipe.setup.plano': { input: { entrada: SetupEntrada }; output: { ok: boolean; erro?: string; plano?: Plano } }
     'equipe.setup.aplicar': { input: { entrada: SetupEntrada; hashPlano: string }; output: { ok: boolean; erro?: string; resultado: ItemResultado[] } }
     'equipe.setup.bots': { input: { bots: { nome: string; grupo: string }[]; forcar?: boolean }; output: { ok: boolean; erro?: string; bots: EstadoBotSetup[] } }
     'equipe.setup.previa': { input: { entrada: SetupEntrada; bot: string }; output: { ok: boolean; erro?: string; estado?: 'novo' | 'igual' | 'bloqueado'; motivo?: string; antes?: string; depois?: string; hash?: string; bloco?: string } }
     'equipe.setup.completar': { input: { entrada: SetupEntrada; bot: string; hashPrevia: string; permitido: boolean }; output: { ok: boolean; erro?: string; resultado: ItemResultado[] } }
     'equipe.setup.regras': { input: { entrada: SetupEntrada }; output: { ok: boolean; erro?: string; regras: RegraPrevia[] } }
+    'equipe.manutencao.estado': { output: { ok: boolean; disponivel: boolean; novo: boolean } }
+    'equipe.manutencao.plano': { output: { ok: boolean; erro?: string; hash: string; itens: { tipo: 'skill' | 'skill-global' | 'soul'; alvo: string; estado: 'novo' | 'atualizar' | 'igual' | 'editada' | 'pular' | 'bloqueado'; motivo?: string; bot?: string; previa?: string; textoNovo?: string; hash?: string }[] } }
+    'equipe.manutencao.aplicar': { input: { hash: string; souls: string[] }; output: { ok: boolean; erro?: string; resultado: ItemResultado[] } }
+    'equipe.manutencao.desfazer': { output: { ok: boolean; erro?: string; restaurados: number; mantidos: number } }
+    'equipe.skills.previaRemover': { output: { ok: boolean; erro?: string; remover: string[]; manter: string[] } }
+    'equipe.setup.desfazerSkills': { output: { ok: boolean; erro?: string; removidos: number; mantidos: number } }
     'equipe.setup.desfazer': { input: { bot: string; hashPrevia?: string }; output: { ok: boolean; erro?: string; restaurado: boolean; previa?: { depois: string; hash: string } } }
     'equipe.bot.lado': { input: { id: string; lado: string }; output: { ok: boolean; erro?: string } }
     'equipe.skill.instalar': { input: { caminho: string }; output: { ok: boolean; erro?: string; caminho?: string; jaExistia?: boolean } }
