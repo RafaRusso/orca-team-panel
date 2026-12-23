@@ -61,7 +61,7 @@ declare module 'orca' {
   interface PluginRequests {
     'equipe.skill.instalar': { input: { caminho: string }; output: { ok: boolean; erro?: string; caminho?: string; jaExistia?: boolean } }
     'equipe.perguntas': { input: { forcar?: boolean } | undefined; output: { ok: boolean; erro?: string; perguntas: PerguntaBot[] } }
-    'equipe.responder': { input: { botId: string; item: string; texto: string }; output: { ok: boolean; erro?: string } }
+    'equipe.responder': { input: { botId: string; item: string; texto: string }; output: { ok: boolean; erro?: string; sumiu?: boolean } }
     'equipe.quadro': { output: Quadro }
     'equipe.historico': { input: { lado: string; id: string }; output: { trabalhos: Trabalho[] } }
     'equipe.entrada': { input: { lado: string; id: string; arquivo: string }; output: { texto: string } }
@@ -78,7 +78,7 @@ declare module 'orca' {
     'equipe.idioma': { input: { locale: string }; output: { locale: Locale } }
     'equipe.config.gravar': { input: { config: unknown }; output: { ok: boolean; erro?: string; estado?: EstadoGeral } }
     'equipe.pasta.validar': { input: { caminho: string }; output: PastaValidada }
-    'equipe.pasta.preparar': { input: { caminho?: string }; output: { ok: boolean; erro?: string; criados?: string[] } }
+    'equipe.pasta.preparar': { input: { caminho?: string; lados?: { id: string; nome: string }[] }; output: { ok: boolean; erro?: string; criados?: string[] } }
     'equipe.bots.listar': { output: { ok: boolean; erro?: string; bots: BotInfo[] } }
     'equipe.agentes.testar': { output: { ok: boolean; erro?: string; total: number; trabalhando: number; esperando: number } }
   }

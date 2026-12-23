@@ -33,7 +33,7 @@ export function telaResposta(tela, { t, T, retrato }) {
   const texto = compoe(p.questoes, sel, livre)
   const questoes = p.questoes.length ? p.questoes.map((q, i) => `<fieldset class="resp-questao"><legend>${t(q.pergunta || p.titulo)}</legend>${q.opcoes.length ? `<span class="detalhe">${t(q.multi ? T.respostaMulti : T.respostaUma)}</span><div class="resp-opcoes">${q.opcoes.map((o, k) => {
     const marcada = (sel[i] ?? []).includes(o.rotulo)
-    return `<button type="button" class="resp-opcao${marcada ? ' marcada' : ''}" data-opcao="${i}:${k}" aria-pressed="${marcada}"><b>${t(o.rotulo)}</b>${o.recomendada ? ` <i class="tipo">${t(T.respostaRecomendada)}</i>` : ''}${o.detalhe ? `<span class="detalhe">${t(o.detalhe)}</span>` : ''}</button>`
+    return `<button type="button" class="resp-opcao${marcada ? ' marcada' : ''}" data-opcao="${i}:${k}" aria-pressed="${marcada}"><b title="${t(o.rotulo)}">${t(o.rotulo)}</b>${o.recomendada ? ` <i class="tipo">${t(T.respostaRecomendada)}</i>` : ''}${o.detalhe ? `<span class="detalhe">${t(o.detalhe)}</span>` : ''}</button>`
   }).join('')}</div>` : ''}</fieldset>`).join('') : `<p class="detalhe">${t(p.titulo || T.respostaSemTexto)}</p>`
   const bloqueado = !p.temChat
   const pode = !bloqueado && !enviando && texto.length > 0 && texto.length <= MAX_RESPOSTA

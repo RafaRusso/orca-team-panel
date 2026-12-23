@@ -35,7 +35,7 @@ test('perguntas: accepts text-only and list shapes, ignores unknown ones and str
   const [q] = interpretaQuestoes({ question: 'Hi\u0000\u001b[31m there\n\nnow', replies: [{ label: '  ok\t' }, { label: '' }, null] })
   assert.equal(q.pergunta, 'Hi [31m there now'); assert.deepEqual(q.opcoes.map((o) => o.rotulo), ['ok'])
   const grande = interpretaQuestoes({ question: 'x'.repeat(5000), replies: Array.from({ length: 40 }, (_, i) => `o${i}`) })[0]
-  assert.equal(grande.pergunta.length, 600); assert.equal(grande.opcoes.length, 12)
+  assert.equal(grande.pergunta.length, 1500); assert.equal(grande.opcoes.length, 12)
 })
 
 test('perguntas: lists only open "Needs you" items and flags bots whose chat cannot receive a reply', () => {
@@ -207,4 +207,34 @@ test('manifest: no new capability and no network, only the version and docs chan
   const man = JSON.parse(await readFile(join(process.cwd(), 'orca-plugin.json'), 'utf8'))
   assert.deepEqual(man.capabilities.map((c: { kind: string }) => c.kind).sort(), ['notifications:show', 'storage:own', 'workspace:read', 'workspace:write'])
   assert.equal(man.execution, 'trusted-worker')
+})
+
+test('perguntas: a failed read stays visible until a later read succeeds, and a vanished question is flagged', async () => {
+  let falha = true
+  const { w, limpa } = await monta({ leitor: comBots(['Ana Bot'], () => { if (falha) throw new Error('cli offline C:/secret'); return lista(item({ question: QUESTAO })) }) })
+  try {
+    for (let i = 0; i < 3; i++) { const r = await w.request('equipe.perguntas'); assert.deepEqual([r.ok, r.perguntas.length], [false, 0], 'call ' + i); assert.match(r.erro, /Could not read/) }
+    falha = false
+    const ok = await w.request('equipe.perguntas', { forcar: true })
+    assert.deepEqual([ok.ok, ok.perguntas.length], [true, 1])
+    assert.deepEqual((await w.request('equipe.perguntas')).ok, true)
+    const sumiu = await w.request('equipe.responder', { botId: 'ana-bot', item: 'other', texto: 'x' })
+    assert.deepEqual([sumiu.ok, sumiu.sumiu], [false, true])
+    assert.ok(w.logs.every((l: string) => !l.includes('secret')))
+  } finally { await limpa() }
+})
+
+test('perguntas: long option text is kept whole and shown with wrapping', async () => {
+  const longo = 'Merge it now, but only after the nightly job finishes and the release notes are updated. '.repeat(5).trim()
+  const [q] = interpretaQuestoes({ question: 'Which?', replies: [{ label: longo, detail: 'd'.repeat(700) }] })
+  assert.equal(q.opcoes[0].rotulo, longo); assert.equal(q.opcoes[0].detalhe.length, 700)
+  const { telaResposta } = await import('../panel/resposta.js')
+  const { DIC } = await import('../panel/textos.js')
+  const t = (s: unknown) => String(s ?? '')
+  const p = { botId: 'a', botNome: 'A', item: 'u', numero: 1, titulo: '', temChat: true, desde: 0, questoes: [q] }
+  const base = { p, m: undefined, sel: [[longo]], livre: '', enviando: false, erro: '', enviada: false }
+  const html = telaResposta(base, { t, T: DIC.en, retrato: () => '' })
+  assert.ok(html.includes(`<b title="${longo}">${longo}</b>`), 'full label shown and in the title')
+  assert.ok(html.includes(longo + '</pre>'), 'the full text goes in the preview that is sent')
+  assert.ok(telaResposta({ ...base, sumiu: true }, { t, T: DIC.en, retrato: () => '' }).includes('no longer pending'), 'vanished question screen')
 })

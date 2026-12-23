@@ -1,5 +1,6 @@
 // Worker entry point: serves panel requests, watches live agents, and manages status bar & notifications.
-// Only create, edit, and setup assistant endpoints write to disk.
+// Writes: the create, edit and setup assistant endpoints write to disk (inside the configured folders), and equipe.responder sends one reply with orca agent send,
+// only when the panel asks after the person clicks Send (the exact text was shown first).
 import type { OrcaWorkerApi } from 'orca/worker'
 import { aoVivo, conferente, listaAgentes, orcaEnvia, orcaJson, type Agente } from './agentes'
 import { abreChat, abrir } from './abrir'
@@ -84,7 +85,8 @@ export function iniciar(orca: OrcaWorkerApi, baseFixa?: string, dep: Partial<Dep
         perguntasCache = []
       })
     }
-    try { return { ok: true, perguntas: await (perguntasLendo ?? perguntasCache) } } catch (e) { return { ok: false, erro: e instanceof Error ? e.message : t(localeAtual()).perguntasNaoLi, perguntas: [] } }
+    // A failed read stays visible (no empty list) until a later read succeeds.
+    try { const perguntas = await (perguntasLendo ?? perguntasCache); return erroPerguntas ? { ok: false, erro: erroPerguntas, perguntas: [] } : { ok: true, perguntas } } catch { return { ok: false, erro: erroPerguntas || t(localeAtual()).perguntasNaoLi, perguntas: [] } }
   })
   trata('equipe.responder', async (x?: { botId?: unknown; item?: unknown; texto?: unknown }) => {
     await bots()
@@ -188,8 +190,15 @@ export function iniciar(orca: OrcaWorkerApi, baseFixa?: string, dep: Partial<Dep
   })
   trata('equipe.skill.instalar', (x?: { caminho?: unknown }) => instalarSkill(x?.caminho, localeAtual()))
   trata('equipe.pasta.validar', ({ caminho }) => validarPasta(caminho))
-  trata('equipe.pasta.preparar', async () => {
-    try { return { ok: true, criados: await prepararBase() } } catch (e) { return { ok: false, erro: e instanceof Error ? e.message : T.configNaoGravou } }
+  trata('equipe.pasta.preparar', async (x?: { caminho?: string; lados?: { id: string; nome: string }[] }) => {
+    try {
+      if (typeof x?.caminho === 'string') {
+        const erroLados = Array.isArray(x.lados) ? erroDaConfig({ lados: x.lados }) : T.ladoNomeVazio
+        if (erroLados) return { ok: false, erro: erroLados }
+        return { ok: true, criados: await prepararBase({ caminho: x.caminho, lados: x.lados!.map((l) => ({ id: l.id, nome: l.nome.trim() })) }) }
+      }
+      return { ok: true, criados: await prepararBase() }
+    } catch (e) { return { ok: false, erro: e instanceof Error ? e.message : T.configNaoGravou } }
   })
   trata('equipe.bots.listar', async (): Promise<{ ok: boolean; erro?: string; bots: BotInfo[] }> => {
     await bots(true)

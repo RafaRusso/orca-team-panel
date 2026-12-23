@@ -9,7 +9,7 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
 const CONTROLE = /[\p{Cc}\u2028\u2029]/gu
 /** Largest reply the worker accepts (also the panel's field limit). Keeps the CLI command line far below OS limits. */
 export const MAX_RESPOSTA = 4000
-const MAX_PERGUNTA = 600, MAX_ROTULO = 120, MAX_DETALHE = 300, MAX_OPCOES = 12, MAX_QUESTOES = 6, MAX_TITULO = 200, MAX_ITENS = 20
+const MAX_PERGUNTA = 1500, MAX_ROTULO = 500, MAX_DETALHE = 800, MAX_OPCOES = 12, MAX_QUESTOES = 6, MAX_TITULO = 200, MAX_ITENS = 20
 
 const limpa = (s: unknown, max: number): string => typeof s === 'string' ? s.replace(CONTROLE, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : ''
 
@@ -91,7 +91,7 @@ export type Envio = (chat: string, texto: string) => Promise<{ ok: boolean; codi
  * Sends a reply to the chat of a pending question. The target is re-read from Orca (never taken from the panel):
  * the item must still be "Needs you" and carry a valid chat id. Returns a localized message on failure.
  */
-export async function responder(leitor: Leitor, envio: Envio, bots: { id: string; nome: string }[], pedido: { botId?: unknown; item?: unknown; texto?: unknown }, log: (m: string) => void = () => {}): Promise<{ ok: boolean; erro?: string }> {
+export async function responder(leitor: Leitor, envio: Envio, bots: { id: string; nome: string }[], pedido: { botId?: unknown; item?: unknown; texto?: unknown }, log: (m: string) => void = () => {}): Promise<{ ok: boolean; erro?: string; sumiu?: boolean }> {
   const cat = t(localeEfetivo())
   const texto = textoValido(pedido.texto)
   if (!texto) return { ok: false, erro: cat.respostaInvalida(MAX_RESPOSTA) }
@@ -103,7 +103,7 @@ export async function responder(leitor: Leitor, envio: Envio, bots: { id: string
     achada = interpretaItens(bruto, bot.id, bot.nome).find((p) => p.item === pedido.item)
     chat = ((bruto as any).result.items as any[]).find((i) => i?.uid === pedido.item)?.chat?.id?.toLowerCase() ?? ''
   } catch { return { ok: false, erro: cat.perguntasNaoLi } }
-  if (!achada) return { ok: false, erro: cat.respostaSemPergunta }
+  if (!achada) return { ok: false, erro: cat.respostaSemPergunta, sumiu: true }
   if (!UUID.test(chat)) return { ok: false, erro: cat.respostaSemChat(bot.nome) }
   try {
     const r = await envio(`orca_session_id:${chat}`, texto)

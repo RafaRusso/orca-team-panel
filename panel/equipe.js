@@ -273,15 +273,15 @@ const iniciar = cadastro(api, (l) => dados?.membros?.find((m) => m.bot && m.lado
   return !!alvo
 })
 
-/** Reads pending bot questions. A read failure stays silent on background refreshes and is shown after a manual refresh. */
+/** Reads pending bot questions. A read failure stays visible until a later read succeeds. */
 async function lePerguntasBot(forcar = false) {
   if (lendoPerguntas && !forcar) return
   lendoPerguntas = true
   try {
     const r = await api.plugin.request('equipe.perguntas', forcar ? { forcar: true } : {})
     perguntas = r.ok ? r.perguntas : []
-    perguntasErro = r.ok || !forcar ? '' : r.erro || T.perguntasNaoLi
-  } catch { perguntas = []; perguntasErro = forcar ? T.perguntasNaoLi : '' }
+    perguntasErro = r.ok ? '' : r.erro || T.perguntasNaoLi
+  } catch { perguntas = []; perguntasErro = T.perguntasNaoLi }
   finally { lendoPerguntas = false }
   const vivas = new Set(perguntas.map((p) => p.item))
   for (const u of respondidas) if (!vivas.has(u)) respondidas.delete(u)
@@ -309,7 +309,7 @@ async function enviaResposta() {
   tl.enviando = true; tl.erro = ''; ultimoHtml = ''; desenha()
   try {
     const r = await api.plugin.request('equipe.responder', { botId: tl.p.botId, item: tl.p.item, texto })
-    if (r.ok) { tl.enviada = true; respondidas.add(tl.p.item) } else tl.erro = r.erro || T.respostaNaoEnviou
+    if (r.ok) { tl.enviada = true; respondidas.add(tl.p.item) } else if (r.sumiu) { tl.sumiu = true } else tl.erro = r.erro || T.respostaNaoEnviou
   } catch (e) { tl.erro = (e instanceof Error && e.message ? e.message.slice(0, 200).trim() : '') || T.respostaNaoEnviou }
   tl.enviando = false
   if (tela === tl) { ultimoHtml = ''; desenha(); vista.querySelector('.volta')?.focus({ preventScroll: true }) }
