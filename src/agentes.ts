@@ -116,6 +116,22 @@ export function ambiente(
 export const listaAgentes = async (): Promise<Agente[]> => interpretaAgentes(await orcaTexto(['agent', 'list', '--json']))
 export const orcaJson = async (args: string[]): Promise<any> => JSON.parse(await orcaTexto(args))
 
+/**
+ * Sends one message to a chat (`orca agent send`), the only Orca CLI command here that writes. Args are passed
+ * separately (never through a shell) and `--text` keeps a reply starting with `-` from being read as an option.
+ * Never logs or returns the text. `codigo` is Orca's error code (or `timeout`) on failure.
+ */
+export function orcaEnvia(chat: string, texto: string): Promise<{ ok: boolean; codigo?: string }> {
+  return new Promise((ok) => execFile(comando(), ['agent', 'send', '--id', chat, '--text', texto, '--json'], { env: ambiente(), windowsHide: true, timeout: TEMPOS.comandoOrca, maxBuffer: 1_000_000 },
+    (e, saida) => {
+      let r: any = null
+      try { r = JSON.parse(String(saida)) } catch { /* not JSON */ }
+      if (!e && r?.ok !== false) return ok({ ok: true })
+      const codigo = typeof r?.error?.code === 'string' ? r.error.code : (e as { killed?: boolean } | null)?.killed ? 'timeout' : 'erro'
+      ok({ ok: false, codigo })
+    }))
+}
+
 /** Runs a read-only Orca CLI command with separated args (never through a shell). */
 function orcaTexto(args: string[]): Promise<string> {
   return new Promise((ok, falha) => execFile(comando(), args, { env: ambiente(), windowsHide: true, timeout: TEMPOS.comandoOrca, maxBuffer: 8_000_000 },

@@ -50,8 +50,17 @@ export type EstadoGeral = {
 export type PastaValidada = { ok: boolean; estado: 'nova' | 'existente' | 'invalida'; motivo?: string; temEquipe?: boolean; ladosEncontrados?: string[]; layout?: { dados: string; painel: string; retratos: string; extensao: string } }
 export type BotInfo = { id: string; nome: string; agente: string; funcao: string; lado: string }
 
+/** A choice offered by the bot with its question. */
+export type Opcao = { rotulo: string; detalhe: string; recomendada: boolean }
+/** One question of a pending item; `opcoes` may be empty (free text only). */
+export type Questao = { pergunta: string; opcoes: Opcao[]; multi: boolean }
+/** An open "Needs you" item of an Orca bot. `temChat` is true when its chat can receive a reply from this panel. */
+export type PerguntaBot = { botId: string; botNome: string; item: string; numero: number; titulo: string; questoes: Questao[]; temChat: boolean; desde: number }
+
 declare module 'orca' {
   interface PluginRequests {
+    'equipe.perguntas': { input: { forcar?: boolean } | undefined; output: { ok: boolean; erro?: string; perguntas: PerguntaBot[] } }
+    'equipe.responder': { input: { botId: string; item: string; texto: string }; output: { ok: boolean; erro?: string } }
     'equipe.quadro': { output: Quadro }
     'equipe.historico': { input: { lado: string; id: string }; output: { trabalhos: Trabalho[] } }
     'equipe.entrada': { input: { lado: string; id: string; arquivo: string }; output: { texto: string } }

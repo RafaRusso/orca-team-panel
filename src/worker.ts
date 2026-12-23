@@ -1,7 +1,7 @@
 // Worker entry point: serves panel requests, watches live agents, and manages status bar & notifications.
 // Only create, edit, and setup assistant endpoints write to disk.
 import type { OrcaWorkerApi } from 'orca/worker'
-import { aoVivo, conferente, listaAgentes, orcaJson, type Agente } from './agentes'
+import { aoVivo, conferente, listaAgentes, orcaEnvia, orcaJson, type Agente } from './agentes'
 import { abreChat, abrir } from './abrir'
 import { erroDaConfig, estadoGeral, prepararBase, validarPasta } from './assistente'
 import { AGENTE_BOT, BOTS, botsForamCarregados, descobreBots, FUNCAO_BOT, NOME_BOT } from './bots'
@@ -13,8 +13,9 @@ import { entrada, historico, limpaCache, quadro } from './dados'
 import { editar, renomearGrupo } from './editar'
 import { definirIdeLocale, normalizaTagLocale, t } from './i18n'
 import { fotoInfo, fotoPedaco } from './imagens'
+import { lePerguntas, responder } from './perguntas'
 import { TEMPOS } from './padroes'
-import type { BotInfo, Locale, Quadro } from './protocol'
+import type { BotInfo, Locale, PerguntaBot, Quadro } from './protocol'
 import { T } from './textos'
 import { barra, vigia } from './vigia'
 import './protocol'
@@ -23,10 +24,10 @@ let para = () => {}
 
 export default function activate(orca: OrcaWorkerApi): void { iniciar(orca) }
 /** Testable dependency overrides (production uses real Orca CLI commands). */
-export type Deps = { orcaJson: typeof orcaJson; listaAgentes: typeof listaAgentes; vigia: boolean; casa: string }
+export type Deps = { orcaJson: typeof orcaJson; listaAgentes: typeof listaAgentes; orcaEnvia: typeof orcaEnvia; vigia: boolean; casa: string }
 
 export function iniciar(orca: OrcaWorkerApi, baseFixa?: string, dep: Partial<Deps> = {}): void {
-  const lerOrca = dep.orcaJson ?? orcaJson, lerListaAgentes = dep.listaAgentes ?? listaAgentes
+  const lerOrca = dep.orcaJson ?? orcaJson, lerListaAgentes = dep.listaAgentes ?? listaAgentes, enviaOrca = dep.orcaEnvia ?? orcaEnvia
   const dinamico = baseFixa === undefined
   let base = baseFixa ?? '', configExiste = false, erroConfig = ''
 
@@ -65,6 +66,30 @@ export function iniciar(orca: OrcaWorkerApi, baseFixa?: string, dep: Partial<Dep
   trata('equipe.entrada', async ({ lado, id, arquivo }) => ({ texto: await entrada(lado, id, arquivo, base) }))
   trata('equipe.abrir', (alvo) => abrir(orca, alvo, base, async () => { await lerAgentes(); return agentes }, (m) => orca.log(m)))
 
+  // Pending bot questions ("Needs you" items) and direct replies. Nothing is read when there are no bots; nothing is sent without a panel request.
+  let perguntasAte = 0, perguntasCache: PerguntaBot[] = [], perguntasLendo: Promise<PerguntaBot[]> | null = null, erroPerguntas = ''
+  const listaBots = () => Object.keys(BOTS).map((id) => ({ id, nome: NOME_BOT[id] }))
+  trata('equipe.perguntas', async (x?: { forcar?: boolean }) => {
+    await bots(x?.forcar === true)
+    const lista = listaBots()
+    if (!lista.length) { perguntasCache = []; perguntasAte = 0; return { ok: true, perguntas: [] } }
+    if (x?.forcar === true) { await perguntasLendo; perguntasAte = 0 }
+    if (Date.now() >= perguntasAte && !perguntasLendo) {
+      perguntasLendo = lePerguntas(lerOrca, lista).then((r) => { erroPerguntas = ''; return perguntasCache = r.itens }).finally(() => { perguntasAte = Date.now() + TEMPOS.leituraOrca; perguntasLendo = null })
+      perguntasLendo.catch((e) => {
+        const m = e instanceof Error ? e.message : String(e)
+        if (m !== erroPerguntas) orca.log('perguntas: ' + (erroPerguntas = m))
+        perguntasCache = []
+      })
+    }
+    try { return { ok: true, perguntas: await (perguntasLendo ?? perguntasCache) } } catch (e) { return { ok: false, erro: e instanceof Error ? e.message : t(localeAtual()).perguntasNaoLi, perguntas: [] } }
+  })
+  trata('equipe.responder', async (x?: { botId?: unknown; item?: unknown; texto?: unknown }) => {
+    await bots()
+    const r = await responder(lerOrca, enviaOrca, listaBots(), x ?? {}, (m) => orca.log(m))
+    perguntasAte = 0
+    return r
+  })
   const confere = conferente()
   let agentes: Agente[] | null = null, proxima = 0, lendo: Promise<void> | null = null, erro = ''
   const lerAgentes = async (forcar = false): Promise<void> => {
