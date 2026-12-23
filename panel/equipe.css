@@ -1,0 +1,143 @@
+/* Styles. Theme variables live in :root (light) and :root.dark (dark) and inherit Orca theme tokens (--orca-*) when present. */
+:root { --fundo: var(--orca-background, #fff); --texto: var(--orca-foreground, #171717); --cartao: var(--orca-card, #fff); --fraco: var(--orca-muted-foreground, #666); --borda: var(--orca-border, #ddd); --vivo: #1f8a4c; --alerta: #a15c00 }
+/* Theme fallbacks: every button and field explicitly defines background and foreground tokens (never browser defaults). */
+:root { color-scheme: light } :root.dark { color-scheme: dark; --fundo: var(--orca-background, #171717); --texto: var(--orca-foreground, #f2f2f2); --cartao: var(--orca-card, #202020); --fraco: var(--orca-muted-foreground, #a3a3a3); --borda: var(--orca-border, #3a3a3a) }
+:root { --falta: #b3261e } :root.dark { --falta: #ff8078; --vivo: #4cc27f; --alerta: #e0a33e }
+* { box-sizing: border-box }
+body { margin: 0; padding: 12px; font: 14px/1.4 var(--orca-font-sans, system-ui, sans-serif); background: var(--fundo); color: var(--texto) }
+button { font: inherit; background: var(--cartao); color: var(--texto); border: 1px solid var(--borda); border-radius: 8px; padding: 5px 12px; cursor: pointer }
+button:not([class]):not(:disabled):hover { border-color: var(--fraco) }
+button:disabled { opacity: .5; cursor: not-allowed }
+button:focus-visible { outline: 2px solid var(--vivo); outline-offset: 2px }
+header { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 8px }
+.filtros { display: flex; border: 1px solid var(--borda); border-radius: 8px; overflow: hidden }
+.filtros button { border: 0; background: none; padding: 5px 12px; color: var(--fraco) }
+.filtros button[aria-pressed='true'] { background: var(--borda); color: var(--texto); font-weight: 600 }
+#resumo { margin: 0; color: var(--fraco) }
+h2 { font-size: 15px; margin: 20px 0 0 }
+h3 { font-size: 12px; font-weight: 500; margin: 12px 0 8px; color: var(--fraco) }
+.grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px }
+.cartao { border: 1px solid var(--borda); border-radius: 10px; padding: 10px 8px; background: var(--cartao); text-align: center; min-width: 0 }
+.cartao:hover { border-color: var(--fraco) }
+.cartao b, .cartao span { display: block; overflow-wrap: anywhere }
+.cartao span, .detalhe { font-size: 12px; color: var(--fraco) }
+.retrato { width: 72px; height: 72px; object-fit: contain; display: block; margin: 0 auto 6px }
+.foto { border-radius: 50%; object-fit: cover }
+.sem { border-radius: 50%; background: var(--borda); font-size: 28px; line-height: 72px }
+.folga .retrato { opacity: .5; filter: saturate(.6) }
+.ativo { grid-column: span 2; display: grid; grid-template-columns: 72px 1fr; gap: 10px; align-items: center; text-align: left; border: 2px solid var(--vivo) }
+.ativo .retrato { margin: 0 }
+.ativo .estado { color: var(--vivo); font-weight: 600 }
+.ativo.esquecido { border-color: var(--alerta) } .esquecido .estado { color: var(--alerta) }
+.tarefa { display: -webkit-box !important; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden }
+@media (prefers-reduced-motion: no-preference) { .ativo:not(.esquecido) .retrato { animation: pulo 1.6s ease-in-out infinite } @keyframes pulo { 50% { transform: translateY(-4px) } } }
+.volta { border: 1px solid var(--borda); background: none; border-radius: 8px; padding: 5px 12px; margin-bottom: 12px }
+.topo { display: flex; gap: 14px; align-items: center; margin-bottom: 14px } .topo .retrato { margin: 0; width: 96px; height: 96px } .topo .sem { line-height: 96px; text-align: center } .topo h2 { margin: 0; font-size: 20px }
+.linha { display: block; width: 100%; text-align: left; border: 0; border-top: 1px solid var(--borda); background: none; padding: 10px 4px } .linha:hover { background: var(--cartao) } .linha b { display: block; font-weight: 600 }
+.entrada { overflow-wrap: anywhere; line-height: 1.55 } .entrada h4 { margin: 18px 0 6px } .entrada p { margin: 0 0 8px; white-space: pre-wrap } .entrada .item { padding-left: 14px; text-indent: -14px; margin-bottom: 4px } .entrada code { font: 12px var(--orca-font-mono, monospace) }
+.aviso { border: 1px solid var(--alerta); border-radius: 10px; padding: 12px }
+
+/* Zero-state empty view (0 bots) */
+.vazio { max-width: 520px; margin: 24px auto; padding: 20px; border: 1.5px dashed var(--borda); border-radius: 12px; background: var(--cartao); color: var(--texto); text-align: center }
+.vazio h2 { margin: 0 0 8px; font-size: 16px }
+.vazio p { margin: 0 0 10px }
+.vazio-acoes { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px }
+.acao-primaria { background: var(--texto); color: var(--fundo); border-color: var(--texto); font-weight: 600 }
+.acao-primaria:hover:not(:disabled) { opacity: .9 }
+
+/* Delegation flow: you → bots → workers. Each bot gets a color; line style reflects status. */
+:root { --c0: #2f7d4f; --c1: #b0561b; --c2: #2867b8; --c3: #7a4bb5; --c4: #b3265f; --c5: #1f8a9a; --c6: #8a7a1f; --c7: #b3261e }
+:root.dark { --c0: #57c785; --c1: #f0954f; --c2: #6da8f2; --c3: #b48bea; --c4: #f27aa8; --c5: #5fd0e0; --c6: #d8c85a; --c7: #ff8078 }
+[data-cor='c0'] { --cor: var(--c0) } [data-cor='c1'] { --cor: var(--c1) } [data-cor='c2'] { --cor: var(--c2) } [data-cor='c3'] { --cor: var(--c3) } [data-cor='c4'] { --cor: var(--c4) } [data-cor='c5'] { --cor: var(--c5) } [data-cor='c6'] { --cor: var(--c6) } [data-cor='c7'] { --cor: var(--c7) }
+.fluxo { position: relative; display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 48px; align-items: center; margin-top: 12px; container-type: inline-size }
+.fluxo svg { position: absolute; inset: 0; pointer-events: none; overflow: visible }
+.fluxo path { fill: none; stroke: var(--cor, var(--texto)); stroke-width: 2 } .fluxo circle { fill: var(--cor, var(--texto)) }
+.fluxo path.livre { opacity: .3; stroke-width: 1.5 } .fluxo circle.livre { opacity: .3 }
+.fluxo path.vivo { stroke-width: 3; stroke-dasharray: 8 6 }
+.fluxo path.espera { stroke: var(--alerta); stroke-width: 3; stroke-dasharray: 2 6; stroke-linecap: round } .fluxo circle.espera { fill: var(--alerta) }
+.fluxo path.parado { stroke-dasharray: 3 7; opacity: .7 }
+.ramos { display: grid; gap: 14px; min-width: 0 } .ramo { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 34px; align-items: center } .filhos { display: grid; gap: 8px; min-width: 0 }
+.no { position: relative; display: flex; gap: 8px; align-items: center; text-align: left; width: 100%; min-width: 0; padding: 8px; border: 1px solid var(--borda); border-radius: 10px; background: var(--cartao) }
+.no:not(.voce):hover, .pergunta:hover { border-color: var(--fraco) }
+.no .retrato { width: 44px; height: 44px; margin: 0; flex: none; line-height: 44px; font-size: 18px; text-align: center }
+.no.voce { flex-direction: column; gap: 2px; padding: 8px 4px; width: 60px; font-size: 13px }
+.no.bot { border: 2px solid var(--cor) } .no.worker { border-style: dashed; border-color: var(--cor, var(--borda)) }
+.no.espera { border-color: var(--alerta) }
+.no .dados { min-width: 0 } .no .dados > span { display: block; font-size: 12px; color: var(--fraco); overflow-wrap: anywhere }
+.no .dados > .nome { display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: center; font-size: 14px; color: var(--texto) }
+.tipo { font: 600 10px/1.5 var(--orca-font-sans, system-ui, sans-serif); padding: 0 5px; border-radius: 4px; border: 1px solid var(--cor, var(--fraco)); color: var(--cor, var(--fraco)) }
+.bot .tipo { background: var(--cor); color: var(--fundo) }
+.no.vivo .estado { color: var(--vivo) !important; font-weight: 600 } .no.espera .estado, .no.parado .estado { color: var(--alerta) !important; font-weight: 600 }
+.no .tarefa { -webkit-line-clamp: 2 } .por b { color: var(--texto) }
+.esperando { border: 1px solid var(--alerta); border-radius: 10px; padding: 10px; margin-top: 12px } .esperando h2 { margin: 0 0 8px; color: var(--alerta) }
+.pergunta { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; padding: 8px; border: 1px solid transparent; border-radius: 8px; background: none } .pergunta .retrato { width: 40px; height: 40px; margin: 0; flex: none; line-height: 40px; font-size: 16px; text-align: center } .pergunta b, .pergunta .detalhe { display: block; overflow-wrap: anywhere }
+.legenda { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; margin: 14px 0 0 } .amostra { width: 22px; border-top: 3px dashed var(--vivo); margin-left: 8px } .amostra:first-child { margin-left: 0 } .amostra.espera { border-top-style: dotted; border-color: var(--alerta) } .amostra.parado { border-top: 2px dotted var(--fraco) }
+@container (max-width: 520px) { .ramo { grid-template-columns: minmax(0, 1fr); gap: 8px } .ramo > .filhos:empty { display: none } .filhos { padding-left: 34px } }
+@media (prefers-reduced-motion: no-preference) { .fluxo path.vivo { animation: corre .8s linear infinite } .fluxo path.espera { --passo: -16; animation: corre 1.6s linear infinite } @keyframes corre { to { stroke-dashoffset: var(--passo, -14) } } }
+.no .dados { flex: 1 } .abre { border: 0; background: none; padding: 0; font-weight: 700; text-align: left } .abre::after { content: ''; position: absolute; inset: 0; border-radius: 10px } .abre:focus-visible { outline: none } .abre:focus-visible::after { outline: 2px solid var(--vivo); outline-offset: 2px }
+.registro { position: relative; align-self: flex-end; flex: none; border: 1px solid var(--borda); border-radius: 6px; background: none; padding: 1px 7px; font-size: 11px; color: var(--fraco) } .registro:hover { color: var(--texto); border-color: var(--fraco) }
+#recado:empty { display: none } #recado { position: sticky; top: 8px; z-index: 2; margin: 8px 0; padding: 8px 12px; border: 1px solid var(--alerta); border-radius: 8px; background: var(--cartao) }
+.falta { border: 2px solid var(--falta); border-radius: 10px; padding: 10px; margin-top: 12px } .falta h2 { margin: 0 0 8px; color: var(--falta) }
+
+/* Embedded conversation view */
+.barra-conversa { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 -12px 12px; padding: 10px 12px; background: var(--fundo); border-bottom: 1px solid var(--borda) }
+.barra-conversa .retrato { width: 40px; height: 40px; margin: 0; line-height: 40px; font-size: 16px; text-align: center } .barra-conversa .dados { flex: 1; min-width: 90px } .barra-conversa .dados > * { display: block } .barra-conversa .volta { margin: 0 }
+.viva { color: var(--vivo) } .ir { border: 1px solid var(--vivo); background: var(--vivo); color: var(--fundo); font-weight: 600; border-radius: 8px; padding: 5px 12px }
+.fala { max-width: 88%; width: fit-content; margin: 0 0 10px; padding: 8px 12px; border: 1px solid var(--borda); border-radius: 10px; background: var(--cartao); overflow-wrap: anywhere; line-height: 1.5 }
+.fala.pedido { margin-left: auto; border-style: dashed } .fala.seu { border: 1px solid var(--vivo) }
+.fala p { margin: 0 0 6px; white-space: pre-wrap } .fala > :last-child, .fala p:last-child { margin-bottom: 0 } .fala h4 { margin: 10px 0 4px } .fala .item { padding-left: 14px; text-indent: -14px }
+.autor { display: block; font-size: 12px; color: var(--fraco); margin-bottom: 2px } .fala summary { cursor: pointer; color: var(--fraco) }
+.fala code, .fala pre, .entrada pre { font: 12px var(--orca-font-mono, monospace) } .fala pre, .entrada pre { overflow-x: auto; padding: 8px; margin: 6px 0; border: 1px solid var(--borda); border-radius: 6px; white-space: pre }
+.rola { overflow-x: auto } table { border-collapse: collapse; font-size: 13px; margin: 6px 0 } th, td { border: 1px solid var(--borda); padding: 3px 8px; text-align: left; overflow-wrap: normal }
+.acoes { margin: 0 0 10px; font-size: 12px; color: var(--fraco) }
+
+.novo { margin-top: 8px; border-style: dashed }
+.especialidade, .abre, h3, dialog { overflow-wrap: anywhere }
+.no .especialidade { font-size: 12px; color: var(--texto) }
+dialog { width: min(540px, 94vw); max-height: 92vh; padding: 18px; border-radius: 14px; background: var(--cartao); color: var(--texto); border: 1px solid var(--borda); font: inherit }
+dialog::backdrop { background: #0007 }
+dialog [hidden] { display: none }
+dialog h2 { margin: 0 0 12px }
+dialog fieldset { border: none; padding: 0; margin: 0; min-width: 0; display: grid; gap: 10px; grid-template-columns: minmax(0,1fr) }
+dialog input, dialog textarea, dialog select, dialog button { background: var(--fundo); color: var(--texto); border: 1px solid var(--borda); border-radius: 8px; padding: 8px; font: inherit }
+dialog input, dialog textarea, dialog select { display: block; width: 100%; margin-top: 4px }
+dialog footer { position: sticky; bottom: -18px; background: var(--cartao); display: flex; gap: 8px; justify-content: end; padding: 12px 0 }
+dialog strong { font-size: 32px }
+dialog [role=alert] { color: var(--falta) }
+#criar, #copiar, #as-continuar { background: var(--texto); color: var(--fundo); padding-inline: 20px }
+#as-cancelar { margin-right: auto }
+#menu { position: fixed; z-index: 30; min-width: 190px; padding: 4px; background: var(--cartao); border: 1px solid var(--borda); border-radius: 10px; box-shadow: 0 6px 22px #0004 }
+#menu button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 7px 10px; border-radius: 6px; color: inherit; font: inherit }
+#menu button:hover, #menu button:focus-visible { background: var(--borda) }
+#menu hr { border: 0; border-top: 1px solid var(--borda); margin: 4px 0 }
+#menu [hidden] { display: none }
+.grupo-vazio { margin: 0 0 8px }
+#atualizar, #configurar { border: 1px solid var(--borda); background: var(--cartao); border-radius: 8px; padding: 5px 12px; color: var(--texto); font: inherit } #atualizar:hover:not(:disabled), #configurar:hover:not(:disabled) { background: var(--borda) } #atualizar:disabled, #configurar:disabled { opacity: .5; cursor: not-allowed }
+
+/* Flow grouped by side. Each group is a container so narrow panels stack workers under their bot. */
+.grupo-fluxo { display: grid; gap: 14px; min-width: 0; container-type: inline-size }
+.ramos { gap: 22px }
+.grupo-titulo { margin: 0; padding-bottom: 4px; border-bottom: 1px solid var(--borda); font-size: 13px; font-weight: 600; color: var(--texto) }
+.cartao .tipo { margin-left: 4px; vertical-align: middle }
+
+/* Dashed outline per group (Flow with multiple sides and Portraits): title sits on top border. */
+.grupo-fluxo.com-titulo, .grupo-caixa { position: relative; border: 1.5px dashed var(--fraco); border-radius: 12px }
+.grupo-fluxo.com-titulo { padding: 20px 12px 12px }
+.grupo-caixa { margin: 18px 0 14px; padding: 18px 10px 10px }
+.grupo-fluxo.com-titulo > .grupo-titulo, .grupo-caixa > h3 { position: absolute; top: -9px; left: 12px; max-width: calc(100% - 24px); margin: 0; padding: 0 6px; border: 0; background: var(--fundo); color: var(--texto); font-size: 12px; font-weight: 600 }
+.ramos { gap: 26px }
+
+/* Configuration assistant (panel/assistente.js) */
+#assistente label { display: block; margin-top: 8px }
+#assistente .opcoes { display: grid; gap: 8px; margin: 10px 0 }
+#assistente .opcoes label { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; padding: 8px; margin-top: 0; border: 1px solid var(--borda); border-radius: 10px }
+#assistente .opcoes .detalhe { grid-column: 2 }
+#assistente .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 }
+#assistente .chips button[aria-pressed='true'] { background: var(--borda); font-weight: 600 }
+#assistente .lado-linha { display: grid; grid-template-columns: 2fr 2fr 1fr auto; gap: 6px; align-items: end; margin: 6px 0 }
+#assistente .lista-bots { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 6px }
+#assistente .lista-bots li { padding: 6px 8px; border: 1px solid var(--borda); border-radius: 10px }
+#assistente .linha-check { display: flex; gap: 8px; align-items: center; margin: 8px 0 }
+#assistente .linha-check input { width: auto; margin: 0 }
+@media (max-width: 520px) { #assistente .lado-linha { grid-template-columns: 1fr 1fr } }
+.px { image-rendering: pixelated }

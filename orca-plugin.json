@@ -1,0 +1,46 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-plugin.v2.schema.json",
+  "manifestVersion": 2,
+  "id": "team-panel",
+  "name": "Team Panel",
+  "version": "1.0.0",
+  "description": "Live dashboard for your Orca bots and optional specialists: see who is working now, who is waiting for you, work history, and delegation flow by side. Works out of the box with your Orca bots or with an optional local team folder. English and Portuguese (Brazil), Windows/macOS/Linux, local-only (no network).",
+  "author": {
+    "name": "Rafael Russo",
+    "url": "https://github.com/RafaRusso"
+  },
+  "repository": "https://github.com/RafaRusso/orca-team-panel",
+  "license": "MIT",
+  "engines": {
+    "orca": ">=1.4.259"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "panels": [
+      {
+        "id": "equipe",
+        "title": "Team",
+        "icon": "blocks",
+        "entry": "panel/index.html",
+        "ui": "html"
+      }
+    ],
+    "statusBarItems": [
+      {
+        "id": "status",
+        "text": "Team",
+        "icon": "bot",
+        "tone": "neutral",
+        "tooltip": "Team: reading data"
+      }
+    ]
+  },
+  "capabilities": [
+    { "kind": "notifications:show" },
+    { "kind": "storage:own" },
+    { "kind": "workspace:read" },
+    { "kind": "workspace:write" }
+  ]
+}

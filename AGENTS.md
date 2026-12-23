@@ -1,0 +1,117 @@
+# AGENTS.md · Team Panel (`team-panel`)
+
+Guide for contributors and AI agents working on this Orca plugin. Read before editing.
+
+## Overview
+
+`team-panel` is a local-only Orca plugin (`trusted-worker`):
+- **Worker (`src/`):** TypeScript running in Node.js that reads Orca CLI state and optional local team folders.
+- **Panel (`panel/`):** Vanilla HTML/JS/CSS rendering the live delegation flow, portraits, conversation viewer, and setup dialog.
+- **Zero external dependencies:** only Orca's built-in `orca/worker`, `orca/frame`, and `orca/testing` APIs. No network capability, no PowerShell, no Python.
+
+## Code map
+
+| Area | File |
+|---|---|
+| Worker defaults (limits, intervals, config folder) | `src/padroes.ts` |
+| Worker i18n catalog (EN + PT-BR) & locale resolution | `src/i18n.ts`, `src/textos.ts` |
+| OS-aware filesystem error messages | `src/erros.ts` |
+| Configuration loading, validation & atomic saves | `src/config.ts` |
+| Setup assistant logic (validate/prepare folder, state) | `src/assistente.ts` |
+| Board assembly & bilingual work-log parser | `src/dados.ts` |
+| Bot discovery (`orca bot list --json`) & side matching | `src/bots.ts` |
+| Live agent polling (`orca agent list --json`) & CLI resolution | `src/agentes.ts` |
+| Status bar & desktop notifications | `src/vigia.ts` |
+| Avatar & Orca mascot loading (chunked bridge transfer) | `src/imagens.ts` |
+| Create specialist (persona, memory, atomic `equipe.md`) | `src/criar.ts` |
+| Edit card, move group, rename/create group | `src/editar.ts` |
+| Pure Markdown parser/editor for `equipe.md` | `src/equipemd.ts` |
+| Panel display overrides (`painel.json`) | `src/painel.ts` |
+| Conversation reader (`orca agent read`) & workspace focus | `src/conversa.ts`, `src/abrir.ts` |
+| Worker ↔ Panel protocol types | `src/protocol.ts` |
+| Worker request handlers & lifecycle | `src/worker.ts` |
+| Panel UI, flow, groups, dialogs & styles | `panel/*` |
+| Tests | `src/*.test.ts` |
+
+## Commands
+
+Run from the repository root:
+
+```text
+orca plugin types .          # generate .orca/types (gitignored)
+orca plugin validate . --json
+orca plugin test .
+orca plugin check .
+orca plugin inspect . --json
+```
+
+Tests run in temporary directories using `TEAM_PANEL_CONFIG_DIR` / `EQUIPE_CONFIG_DIR` and never touch the user's real configuration or team folders.
+
+## Conventions
+
+- Small, single-responsibility modules; keep pure text transformations separate from filesystem I/O (`equipemd.ts`).
+- Escape every string from files or user input via `t()` in the panel before inserting into HTML.
+- Keep all worker strings in `src/i18n.ts` (EN and PT-BR) and panel strings in `panel/textos.js`.
+- Never return `undefined` fields in worker responses (the Orca bridge rejects the response).
+- Respect the ~60 KB Orca bridge message limit (`LIMITE_PONTE` in `src/imagens.ts`; larger images transfer via `equipe.foto.parte`).
+- Keep line endings LF (`.gitattributes` enforces `* text=auto eol=lf`).
+- Never store personal paths, usernames, private project names, or secrets in code or tests.
+
+## Critical safety invariants (do not change without tests)
+
+- `seguro()` in `src/criar.ts`: rejects symlinks and keeps every write inside the chosen folder.
+- `publicar()`, `alterarEquipe()`, and `moverLivre()` in `src/criar.ts`: atomic swap of `equipe.md` with backup and pure-Node non-overwriting rollback (`link` + `unlink`, fallback `copyFile(COPYFILE_EXCL)` + `unlink`).
+- `limpaConfig()` and `caminhoBaseValido()` in `src/config.ts`: cross-platform (`win32`, `darwin`, `linux`) validation blocking traversal (`..`), UNC/device prefixes, root directories, OS system folders, and the bare home directory.
+- `.equipe-criar.lock` (`comTrava` in `src/editar.ts`, `criar` in `src/criar.ts`): prevents concurrent mutations.
+- `lerPainelSeguro()` in `src/painel.ts`: failed reads never silently become empty state.
+- `capabilities` in `orca-plugin.json`: keep minimal, never add network access.
+
+## What the plugin executes and reads
+
+- **Orca CLI (read-only):** `bot list --json`, `agent list --json`, `agent read`. Binary resolution order (`src/agentes.ts`): `ORCA_CLI_COMMAND` env var, then OS-specific paths (`orca.exe` on Windows, `Orca.app/.../orca` on macOS, `orca-ide` on Linux — never falling back to bare `orca` on Linux to avoid GNOME Orca screen reader).
+- **Orca bot directory (`~/.orca/bots/<bot>`):** read-only (`bot.json`, `avatar.png`/`.jpg`, `SOUL.md`, `AGENTS.md`).
+- **Orca mascot assets:** read-only from the local Orca installation when present; falls back silently to emoji/initial if absent.
+- **Writable locations:** `~/.orca-team-panel` (or `TEAM_PANEL_CONFIG_DIR` / `EQUIPE_CONFIG_DIR`) and the optional user-selected team folder.
+
+## Work log format (optional)
+
+History, pending questions, and "working without a log" alerts read Markdown files under `<team-folder>/<side>/diario/<id>/<file>.md` (filename matching `^[a-z0-9-]{1,160}\.md$`, sorted newest-first by name). Both **English** and **Portuguese (Brazil)** headers are supported:
+
+```text
+# Task title
+
+- Status: in progress
+- Who: Ana · Kiro
+- Called by: Bia
+- Project: my-project
+- Host: WORKSTATION
+- Started: 2026-12-22 10:26
+- Folder: /path/to/workspace
+- Chat: orca_session_id:00000000-0000-4000-8000-000000000002
+- Question: text of the question (only when waiting)
+
+## Request
+
+(free-form body)
+```
+
+Portuguese equivalents (`Situação`, `em andamento`, `aguardando`, `Quem`, `Chamado por`, `Projeto`, `PC`, `Início`, `Pasta`, `Pergunta`) are accepted interchangeably.
+
+## `equipe.config.json` schema
+
+Stored in `~/.orca-team-panel/equipe.config.json` (reads `~/.orca-equipe-painel/equipe.config.json` as a fallback when the new file does not exist). Override directory with `TEAM_PANEL_CONFIG_DIR` or `EQUIPE_CONFIG_DIR`.
+
+| Field | Description | Default |
+|---|---|---|
+| `v` | Schema version | `1` |
+| `idioma` | Language mode: `'auto' \| 'en' \| 'pt-BR'` | `'auto'` |
+| `usuario` | Display name for the user in the flow | `'You'` / `'Você'` |
+| `baseDir` | Optional absolute path to the team folder (empty = Orca-only mode) | `''` |
+| `lados[]` | Up to 8 sides `{ id, nome, emoji, pistas[] }` (`id` matches `^[a-z0-9-]{1,40}$`, never `sem`) | single `geral` side |
+| `bots` | `{ botId: sideId }` manual side assignment | `{}` |
+| `padroes` | `{ grupo, emoji }` default group and emoji | `'General'`/`'Geral'`, `'👤'` |
+| `recursos` | `{ diario, alarme, notificacoes }` feature toggles | all `true` |
+| `pastas` | `{ dados, painel, retratos, extensao, imagens }` storage layout & optional local fallback images folder | `.equipe`, `painel.json`, `retratos`, `.img`, `''` |
+| `funcoes` | `{ id: role }` fallback roles when omitted in `equipe.md` | `{}` |
+| `imagens.pixelAte` | Width threshold (px) for crisp pixel-art rendering (`0` disables) | `0` |
+| `assistente` | `{ passo, concluido }` setup state | `0`, `false` |

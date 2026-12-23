@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title data-t="tituloPagina">Team Panel</title>
+    <link rel="stylesheet" href="./equipe.css" />
+  </head>
+  <body>
+    <header>
+      <div class="filtros" role="group" data-t-aria="visao" aria-label="View">
+        <button type="button" data-modo="fluxo" aria-pressed="true" data-t="fluxo">Flow</button>
+        <button type="button" data-modo="retratos" aria-pressed="false" data-t="retratos">Portraits</button>
+      </div>
+      <!-- Side buttons are rendered dynamically by equipe.js from configuration. -->
+      <div class="filtros" id="filtro-lados" role="group" data-t-aria="lado" aria-label="Side"></div>
+      <button type="button" id="atualizar" data-atualizar data-t="atualizar" data-t-title="dicaAtualizar" title="Re-read bots, agents, images, and logs now">Refresh</button>
+      <button type="button" id="configurar" data-configurar data-t="configurar" data-t-title="dicaConfigurar" title="Open configuration assistant">Configure</button>
+      <p id="resumo" role="status"></p>
+    </header>
+    <p id="recado" role="status"></p>
+    <main id="vista"></main>
+    <dialog aria-labelledby="titulo">
+      <form autocomplete="off">
+        <h2 id="titulo"></h2>
+        <fieldset>
+          <label><span data-t="cadNome">Name *</span><input name="nome" required maxlength="40" autofocus></label>
+          <label><span data-t="cadFuncao">Short role *</span><input name="funcao" required maxlength="100"></label>
+          <label><span data-t="cadContexto">Context *</span><textarea name="contexto" required maxlength="50000" rows="7" data-t-placeholder="cadContextoPh" placeholder="Paste instructions and examples here"></textarea></label>
+          <label><span data-t="cadQuando">Call when</span><input name="quando" maxlength="400"></label>
+          <label><span data-t="cadGrupo">Group</span><input name="grupo" list="grupos" maxlength="60" data-t-placeholder="cadGrupoPh" placeholder="Choose a group or type a new one (empty: default group)"></label>
+          <datalist id="grupos"></datalist>
+          <label><span data-t="cadEmoji">Emoji</span><input name="emoji" maxlength="32" placeholder="👤"></label>
+          <label class="zona"><span data-t="cadFoto">Choose, paste, or drop a photo · PNG, JPEG, or WebP up to 15 MB</span>
+            <input type="file" accept="image/png,image/jpeg,image/webp">
+          </label>
+          <button type="button" id="limpar" data-t="cadRemoverFoto" hidden>Remove photo</button>
+          <div class="cartao" data-t-aria="previa" aria-label="Preview"><img class="retrato foto" hidden alt=""><strong></strong><b></b><span></span></div>
+        </fieldset>
+        <p role="alert"></p>
+        <footer><button type="button" id="cancelar" data-t="cancelar">Cancel</button><button type="button" id="criar" data-t="criar">Create</button></footer>
+      </form>
+      <section hidden>
+        <h2 data-t="cadCriadoTitulo">Specialist created</h2>
+        <p role="status"></p>
+        <label><span data-t="cadPedidoLabel">Chat prompt</span><textarea readonly rows="3"></textarea></label>
+        <footer><button id="copiar" data-t="copiar">Copy</button><button id="ver" data-t="cadVerCartao">View card</button></footer>
+      </section>
+    </dialog>
+    <div id="menu" role="menu" data-t-aria="acoesMenu" aria-label="Actions" hidden></div>
+    <dialog id="edicao" aria-labelledby="ed-titulo">
+      <form autocomplete="off">
+        <h2 id="ed-titulo"></h2>
+        <p class="detalhe" id="ed-aviso"></p>
+        <fieldset>
+          <label id="ed-l-nome"><span id="ed-l-nome-txt" data-t="edNomeExibicao">Display name</span><input name="nome" maxlength="40"></label>
+          <label id="ed-l-emoji"><span data-t="cadEmoji">Emoji</span><input name="emoji" maxlength="32" data-t-placeholder="edEmojiPh" placeholder="empty = no emoji"></label>
+          <label><span data-t="edFuncao">Role</span><input name="funcao" maxlength="100"></label>
+          <label data-so="especialista"><span data-t="cadQuando">Call when</span><input name="quando" maxlength="400"></label>
+          <label data-so="especialista"><span data-t="cadGrupo">Group</span><input name="grupo" list="ed-grupos" maxlength="60" data-t-placeholder="edGrupoPh" placeholder="Choose or type a new group"></label>
+          <datalist id="ed-grupos"></datalist>
+          <label class="zona" id="ed-l-foto"><span data-t="edFoto">Photo · PNG, JPEG, or WebP up to 15 MB (choose, paste, or drop)</span>
+            <input type="file" accept="image/png,image/jpeg,image/webp">
+          </label>
+          <button type="button" id="ed-remover" data-t="cadRemoverFoto" hidden>Remove photo</button>
+          <div class="cartao" data-t-aria="previa" aria-label="Preview"><img class="retrato foto" hidden alt=""><strong></strong><b></b><span></span></div>
+        </fieldset>
+        <p role="alert"></p>
+        <footer><button type="button" id="ed-cancelar" data-t="cancelar">Cancel</button><button type="button" id="ed-salvar" data-t="salvar">Save</button></footer>
+      </form>
+    </dialog>
+    <dialog id="assistente" aria-labelledby="as-titulo">
+      <form autocomplete="off">
+        <h2 id="as-titulo"></h2>
+        <p class="detalhe" id="as-passo"></p>
+        <div id="as-corpo"></div>
+        <p role="alert" id="as-erro"></p>
+        <footer><button type="button" id="as-cancelar" data-t="cancelar">Cancel</button><button type="button" id="as-voltar"></button><button type="button" id="as-pular" hidden></button><button type="button" id="as-continuar"></button></footer>
+      </form>
+    </dialog>
+    <script type="module" src="./equipe.js"></script>
+  </body>
+</html>

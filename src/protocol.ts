@@ -1,0 +1,75 @@
+// Contract between the panel (panel/equipe.js) and the worker (src/worker.ts).
+export type Locale = 'en' | 'pt-BR'
+export type IdiomaConfig = 'auto' | Locale
+
+export type Trabalho = {
+  arquivo: string; titulo: string; situacao: string; aberto: boolean; parado: boolean; mexido: number
+  chamadoPor: string; pergunta: string; chat: string; pasta: string
+  agente: string; projeto: string; pc: string; inicio: string
+}
+/** Send only when clicking Create. Never log context or image payloads.
+ * nome (40) Latin letters, digits, spaces, or single hyphens. Omit id to derive it.
+ * funcao (100), contexto (50000, multiline) required. Single-line fields reject
+ * HTML, pipes, control chars, backslashes, brackets, asterisks, and backticks.
+ * quando (400) defaults to funcao, grupo (60) defaults to config default or new name,
+ * emoji (32) defaults to config default. imagem: base64 PNG/WebP Data URL up to 300000 bytes
+ * (resized in browser before sending); worker validates and stores without conversion.
+ */
+export type Novo = { lado: string; nome: string; id?: string; funcao: string; contexto: string; quando?: string; grupo?: string; emoji?: string; imagem?: string | null }
+/** Live status reported by Orca: working, or paused waiting for a human (blocked, waiting, permission). */
+export type Vivo = 'trabalhando' | 'esperando'
+/** Panel edit payload. Send only changed fields; empty string clears display overrides. Id never changes. */
+export type Edicao = { lado: string; id: string; nome?: string; emoji?: string | null; funcao?: string; quando?: string; grupo?: string; imagem?: string | null; removerImagem?: boolean }
+export type Membro = { vivoSessao?: string; semLinha?: boolean; vivoTitulo?: string; vivoAgente?: string; quando?: string; agenteBot?: string; mascote?: string; avatarChave?: string; vivo?: Vivo; grupo?: string; funcao?: string; emoji?: string; id: string; nome: string; lado: string; bot: boolean; total: number; ativos: Trabalho[]; fluxo: Trabalho[]; chats: { chat: string; aberto: boolean; mexido: number }[]; ultimo: Trabalho | null }
+/** Groups from each side's equipe.md in file order, including empty ones. */
+export type Grupos = Record<string, string[]>
+export type LadoInfo = { id: string; nome: string; emoji: string }
+export type Quadro = { locale?: Locale; imagemPixelAte?: number; lados?: LadoInfo[]; usuario?: string; soOrca?: boolean; aviso?: string; grupos?: Grupos; ok: boolean; erro?: string; pc: string; membros: Membro[]; semRegistro?: SemRegistro[]; conferido?: boolean; incompleto?: boolean }
+/** Live Orca agent working without an open work log entry. */
+export type SemRegistro = { id: string; nome: string; persona: string | null; bot: boolean; avisa: boolean; agente: string; titulo: string; espaco: string; desde: number }
+export type Fala = { tipo: 'pedido'; de: string; texto: string } | { tipo: 'agente'; texto: string } | { tipo: 'acoes'; n: number }
+export type Conversa = { falas: Fala[]; trabalhando: boolean; motivo?: string }
+export type Abertura = { aberto: 'chat' | 'pasta' | null; motivo?: string }
+
+/** Setup and configuration state. `localeEfetivo` is the resolved active locale ('en' | 'pt-BR'). */
+export type EstadoGeral = {
+  configurado: boolean; passo: number; soOrca: boolean; baseOk: boolean; localeEfetivo: Locale; aviso?: string
+  config: {
+    idioma: IdiomaConfig
+    usuario: string; baseDir: string
+    lados: { id: string; nome: string; emoji: string; pistas: string[] }[]
+    bots: Record<string, string>
+    padroes: { grupo: string; emoji: string }
+    recursos: { diario: boolean; alarme: boolean; notificacoes: boolean }
+    pastas: { dados: string; painel: string; retratos: string; extensao: string; imagens: string }
+    funcoes: Record<string, string>
+    imagens: { pixelAte: number }
+  }
+  sugestao: string
+}
+export type PastaValidada = { ok: boolean; estado: 'nova' | 'existente' | 'invalida'; motivo?: string; temEquipe?: boolean; ladosEncontrados?: string[]; layout?: { dados: string; painel: string; retratos: string; extensao: string } }
+export type BotInfo = { id: string; nome: string; agente: string; funcao: string; lado: string }
+
+declare module 'orca' {
+  interface PluginRequests {
+    'equipe.quadro': { output: Quadro }
+    'equipe.historico': { input: { lado: string; id: string }; output: { trabalhos: Trabalho[] } }
+    'equipe.entrada': { input: { lado: string; id: string; arquivo: string }; output: { texto: string } }
+    'equipe.abrir': { input: { lado: string; id: string; arquivo?: string; sessao?: string }; output: Abertura }
+    'equipe.abrirAgente': { input: { id: string }; output: Abertura }
+    'equipe.conversa': { input: { lado?: string; id?: string; arquivo?: string; agente?: string }; output: Conversa }
+    'equipe.criar': { input: Novo; output: { ok: boolean; id?: string; erro?: string } }
+    'equipe.foto': { input: { id: string }; output: { dados: string | null; grande?: { tipo: string; bytes: number; pedacos: number } } }
+    'equipe.foto.parte': { input: { id: string; i: number }; output: { b64: string; bytes: number } }
+    'equipe.atualizar': { output: Quadro }
+    'equipe.editar': { input: Edicao; output: { ok: boolean; erro?: string } }
+    'equipe.grupo': { input: { lado: string; de?: string; para: string }; output: { ok: boolean; erro?: string } }
+    'equipe.estado': { output: EstadoGeral }
+    'equipe.idioma': { input: { locale: string }; output: { locale: Locale } }
+    'equipe.config.gravar': { input: { config: unknown }; output: { ok: boolean; erro?: string; estado?: EstadoGeral } }
+    'equipe.pasta.validar': { input: { caminho: string }; output: PastaValidada }
+    'equipe.pasta.preparar': { input: { caminho?: string }; output: { ok: boolean; erro?: string; criados?: string[] } }
+    'equipe.bots.listar': { output: { ok: boolean; erro?: string; bots: BotInfo[] } }
+    'equipe.agentes.testar': { output: { ok: boolean; erro?: string; total: number; trabalhando: number; esperando: number } }
+  }
+}
