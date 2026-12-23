@@ -120,6 +120,16 @@ export type Catalogo = {
   respostaSemChat: (nome: string) => string
   respostaFalhou: string
   respostaIncerta: string
+  setupCampoInvalido: (campo: string) => string
+  setupBaseInvalida: string
+  setupGruposInvalidos: string
+  setupBotRepetido: (nome: string) => string
+  setupHashMudou: string
+  setupRegraInvalida: (id: string) => string
+  setupSemBase: string
+  setupNaoGravou: string
+  setupMantido: string
+  setupEspecialistaRepetido: string
   quadroAntigo: string
   quadroErro: string
   skillSemPasta: string
@@ -339,6 +349,16 @@ const EN: Catalogo = {
   skillSemPasta: 'The team folder does not exist yet. Create it first, then install the skill.',
   quadroAntigo: 'Team folder slow or unavailable: showing the last reading.',
   quadroErro: 'The panel could not read the team data. Will retry.',
+  setupCampoInvalido: (campo) => `Check "${campo}": use plain text, without quotes, backticks, dollar signs, backslashes or line breaks, and respect the size limit.`,
+  setupBaseInvalida: 'This team folder path cannot be used in the bot commands (it has quotes, backticks, dollar signs or backslashes). Choose another folder.',
+  setupGruposInvalidos: 'Define 1 to 8 groups, each with a name and an id of lowercase letters, digits and hyphens.',
+  setupBotRepetido: (nome) => `Two bots would be named "${nome}". Rename one.`,
+  setupHashMudou: 'The plan changed after you reviewed it. Review it again before applying.',
+  setupRegraInvalida: (id) => `The text of the rule "${id}" is not valid (up to 2000 characters, no control characters).`,
+  setupSemBase: 'Choose a team folder first.',
+  setupNaoGravou: 'The team folder could not be prepared. Nothing about the configuration was saved.',
+  setupMantido: 'already exists, kept as it is',
+  setupEspecialistaRepetido: 'A specialist name is already in another group. Each specialist can be in one group only.',
   respostaIncerta: 'Orca took too long to answer. The reply may or may not have arrived: check the chat before sending again.',
   agenteNaoAtivo: 'This agent is no longer active.',
 
@@ -548,6 +568,16 @@ const PT_BR: Catalogo = {
   skillSemPasta: 'A pasta da equipe ainda não existe. Crie a pasta primeiro e depois instale a skill.',
   quadroAntigo: 'Pasta de equipe lenta ou indisponível: mostrando a última leitura.',
   quadroErro: 'O painel não conseguiu ler os dados da equipe. Vou tentar de novo.',
+  setupCampoInvalido: (campo) => `Confira "${campo}": use texto simples, sem aspas, crases, cifrão, barra invertida nem quebra de linha, e respeite o limite de tamanho.`,
+  setupBaseInvalida: 'O caminho desta pasta da equipe não pode entrar nos comandos dos bots (tem aspas, crase, cifrão ou barra invertida). Escolha outra pasta.',
+  setupGruposInvalidos: 'Defina de 1 a 8 grupos, cada um com nome e um id de letras minúsculas, números e hífens.',
+  setupBotRepetido: (nome) => `Dois bots teriam o nome "${nome}". Renomeie um deles.`,
+  setupHashMudou: 'O plano mudou depois da sua revisão. Revise de novo antes de aplicar.',
+  setupRegraInvalida: (id) => `O texto da regra "${id}" não é válido (até 2000 caracteres, sem caracteres de controle).`,
+  setupSemBase: 'Escolha primeiro a pasta da equipe.',
+  setupNaoGravou: 'Não consegui preparar a pasta da equipe. Nada da configuração foi gravado.',
+  setupMantido: 'já existe, mantido como está',
+  setupEspecialistaRepetido: 'Um especialista já está em outro grupo. Cada especialista fica em um grupo só.',
   respostaIncerta: 'O Orca demorou a responder. A resposta pode ou não ter chegado: confira o chat antes de enviar de novo.',
   agenteNaoAtivo: 'Este agente não está mais ativo.',
 

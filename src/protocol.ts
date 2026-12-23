@@ -50,6 +50,31 @@ export type EstadoGeral = {
 export type PastaValidada = { ok: boolean; estado: 'nova' | 'existente' | 'invalida'; motivo?: string; temEquipe?: boolean; ladosEncontrados?: string[]; layout?: { dados: string; painel: string; retratos: string; extensao: string } }
 export type BotInfo = { id: string; nome: string; agente: string; funcao: string; lado: string }
 
+// ---- Team setup (Configure, 1.2.0) ----
+export type PresetId = 'completa' | 'minima' | 'personalizada'
+export type RegraId = 'memoria-viva' | 'base-atualizada' | 'chamar' | 'never' | 'limites-grupo'
+export type SkillId = 'memoria-viva' | 'chamar'
+export type GrupoSetup = { id: string; nome: string; emoji: string }
+/** A bot to offer. `agente` empty = the first installed agent. `existe` is filled by the worker from `orca bot list`. */
+export type BotSetup = { nome: string; grupo: string; agente: string; faz: string }
+export type EspecialistaSetup = { id: string; nome: string; grupo: string; funcao: string; quando: string; contexto: string }
+export type SetupEntrada = {
+  preset: PresetId; locale: Locale; base: string; usuario: string; grupoPadrao: string
+  grupos: GrupoSetup[]; bots: BotSetup[]; especialistas: EspecialistaSetup[]
+  skills: { id: SkillId; modo: 'atalho' | 'copia' }[]
+  regras: { id: RegraId; texto?: string }[]
+}
+export type OperacaoPlano = { alvo: string; tipo: 'pasta' | 'arquivo' | 'especialista'; estado: 'novo' | 'mantido' }
+export type Oferta = { bot: string; grupo: string; comando: string; existe: boolean }
+export type RegraPrevia = { id: RegraId; titulo: string; texto: string; exige: string }
+export type Plano = {
+  hash: string; operacoes: OperacaoPlano[]; ofertas: Oferta[]; regras: RegraPrevia[]
+  soul: { bot: string; grupo: string; texto: string }[]; problemas: string[]
+}
+export type ItemResultado = { alvo: string; estado: 'criado' | 'igual' | 'mantido' | 'bloqueado' | 'erro'; motivo?: string }
+export type CatalogoEspecialista = { id: string; nome: string; funcao: string; quando: string; contexto: string }
+export type EstadoBotSetup = { nome: string; grupo: string; etapa: 'pendente' | 'aceito'; id: string; agente: string; lado: 'ok' | 'pendente'; pasta: 'ok' | 'ausente' | 'id-diferente' | 'desconhecida' }
+
 /** A choice offered by the bot with its question. */
 export type Opcao = { rotulo: string; detalhe: string; recomendada: boolean }
 /** One question of a pending item; `opcoes` may be empty (free text only). */
@@ -59,6 +84,10 @@ export type PerguntaBot = { botId: string; botNome: string; item: string; numero
 
 declare module 'orca' {
   interface PluginRequests {
+    'equipe.setup.preset': { input: { preset: PresetId; locale?: string }; output: { ok: boolean; erro?: string; entrada?: SetupEntrada; catalogo: CatalogoEspecialista[]; agentes: string[] } }
+    'equipe.setup.plano': { input: { entrada: SetupEntrada }; output: { ok: boolean; erro?: string; plano?: Plano } }
+    'equipe.setup.aplicar': { input: { entrada: SetupEntrada; hashPlano: string }; output: { ok: boolean; erro?: string; resultado: ItemResultado[] } }
+    'equipe.setup.bots': { input: { bots: { nome: string; grupo: string }[]; forcar?: boolean }; output: { ok: boolean; erro?: string; bots: EstadoBotSetup[] } }
     'equipe.bot.lado': { input: { id: string; lado: string }; output: { ok: boolean; erro?: string } }
     'equipe.skill.instalar': { input: { caminho: string }; output: { ok: boolean; erro?: string; caminho?: string; jaExistia?: boolean } }
     'equipe.perguntas': { input: { forcar?: boolean } | undefined; output: { ok: boolean; erro?: string; perguntas: PerguntaBot[] } }

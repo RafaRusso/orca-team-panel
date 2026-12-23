@@ -17,6 +17,7 @@ import { fotoInfo, fotoPedaco } from './imagens'
 import { lePerguntas, responder } from './perguntas'
 import { encolheQuadro } from './limites'
 import { mudarLadoDoBot } from './ladobot'
+import { criaSetup } from './setup-worker'
 import { instalarSkill } from './skill'
 import { TEMPOS } from './padroes'
 import type { BotInfo, Locale, PerguntaBot, Quadro } from './protocol'
@@ -189,6 +190,11 @@ export function iniciar(orca: OrcaWorkerApi, baseFixa?: string, dep: Partial<Dep
     limpaCache(); botsAte = 0
     return { ok: true, estado: await estadoGeral(true) }
   })
+  const setup = criaSetup({ lerOrca, atualizaBots: (f) => bots(f), log: (m) => orca.log(m), aoGravar: (b) => { configExiste = true; erroConfig = ''; if (dinamico) base = b; limpaCache(); botsAte = 0 } })
+  trata('equipe.setup.preset', (x) => setup.preset(x))
+  trata('equipe.setup.plano', (x) => setup.plano(x))
+  trata('equipe.setup.aplicar', (x) => setup.aplicar(x))
+  trata('equipe.setup.bots', (x) => setup.bots(x))
   trata('equipe.bot.lado', async (x?: { id?: unknown; lado?: unknown }) => {
     await bots()
     const r = await mudarLadoDoBot(x ?? {})
