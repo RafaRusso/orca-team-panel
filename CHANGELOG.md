@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.1
+
+Skills now reach the agents.
+
+- **Install the skills for your agents:** a new option in Configure → Skills, ticked by default when you choose skills. Agents only read skills from their own global folders, so the setup installs `memoria-viva` (and `chamar`, with specialists) into `~/.agents/skills/<name>/SKILL.md` always, and into `~/.kiro/skills`, `~/.claude/skills` and `~/.codex/skills` only when `~/.kiro`, `~/.claude` or `~/.codex` exists. The screen lists the exact folders and explains that these skills are global: they apply to every chat of that agent, not only to your bots.
+- **Pointer by default:** the installed file keeps the skill's name and description and tells the agent to read `<team folder>/skills/<name>/SKILL.md`, so it never gets out of date. A full copy is available as an alternative. No links are created; the files are plain copies on every system.
+- **Safety:** a skill folder with the same name that Team Panel did not install is never touched (it is skipped and reported); ours (marked `team-panel-managed: true` in the frontmatter) is updated. Writes stay inside those skill folders, refuse links on the way, and are listed in the review before Apply. Every file created is recorded in `~/.orca-team-panel/skills-globais.json`; **Remove the skills Team Panel installed** (on the last screen) deletes only those, and keeps any you changed afterwards.
+- The SOUL pointer to the team folder stays, for anyone who prefers not to install globally.
+- **Why:** with a real kiro bot, a skill placed in the bot's own folder (`~/.orca/bots/<bot>/skills`) was not seen, while skills in `~/.agents/skills` were.
+
 ## 1.2.0
 
 The whole team setup now happens inside **Configure**.

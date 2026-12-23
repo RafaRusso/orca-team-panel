@@ -18,10 +18,10 @@ const t = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.char
 const alvo = (dataset: Record<string, string>, extra: Record<string, unknown> = {}) => ({ dataset, closest: () => null, ...extra })
 
 async function monta(raiz: string, lista: () => unknown) {
-  process.env.EQUIPE_CONFIG_DIR = join(raiz, 'cfg'); process.env.TEAM_PANEL_BOTS_DIR = join(raiz, 'bots')
+  process.env.EQUIPE_CONFIG_DIR = join(raiz, 'cfg'); process.env.TEAM_PANEL_BOTS_DIR = join(raiz, 'bots'); process.env.TEAM_PANEL_HOME = join(raiz, 'home')
   definirIdeLocale('en'); definirConfig({}); resetarBotsCarregados(); for (const k of Object.keys(BOTS)) delete BOTS[k]
   const w = await mountWorker({ default: (o: Parameters<typeof worker.default>[0]) => worker.iniciar(o, undefined, { orcaJson: async (a: string[]) => a[0] === 'agent' ? { result: { agents: [{ id: 'claude', default: true }] } } : lista(), listaAgentes: async () => [], vigia: false, casa: join(raiz, 'bots') }), deactivate: worker.deactivate }, { host: mockHost({}) })
-  return { w, limpa: async () => { await w.deactivate(); delete process.env.TEAM_PANEL_BOTS_DIR } }
+  return { w, limpa: async () => { await w.deactivate(); delete process.env.TEAM_PANEL_BOTS_DIR; delete process.env.TEAM_PANEL_HOME } }
 }
 
 test('setup screens: consent boxes are cleared when the plan changes', () => {
@@ -64,6 +64,10 @@ test('setup screens end to end: minimal preset, nothing written until Apply, pro
     await su.clique({ su: 'avancar' }); assert.equal(st().passo, 'revisao')
     assert.equal(await existe(base), false, 'nothing written while navigating')
     const html = su.html()
+    assert.ok(html.includes('Skills for your agents (global folders)') && html.includes('~/.agents/skills/memoria-viva/SKILL.md'), 'review lists the global skill files')
+    st().passo = 'skills'
+    assert.ok(su.html().includes('data-su-globais checked') && su.html().includes('~/.agents/skills/&lt;skill&gt;/SKILL.md') && su.html().includes('they apply to every chat of that agent'))
+    st().passo = 'revisao'
     assert.ok(html.includes('data-su-consent="Rowan"') && !html.includes('data-su-consent="Rowan" checked'), 'consent box unticked by default')
     assert.ok(html.includes('kit-instalado.json') && html.includes('will be offered as a card'))
     await su.clique({ su: 'aplicar' })
