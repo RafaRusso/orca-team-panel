@@ -120,6 +120,21 @@ export type Catalogo = {
   respostaSemChat: (nome: string) => string
   respostaFalhou: string
   respostaIncerta: string
+  setupCampoInvalido: (campo: string) => string
+  setupBaseInvalida: string
+  setupGruposInvalidos: string
+  setupBotRepetido: (nome: string) => string
+  setupHashMudou: string
+  setupRegraInvalida: (id: string) => string
+  setupSemBase: string
+  setupNaoGravou: string
+  setupMantido: string
+  setupEspecialistaRepetido: string
+  setupBotForaDoPlano: string
+  setupBotSemGrupo: (bot: string, grupo: string) => string
+  setupBotAindaNao: string
+  setupSemPermissao: string
+  setupMotivo: Record<'sem-pasta' | 'id-diferente' | 'link' | 'nao-utf8' | 'alterada' | 'bloco-alterado' | 'previa-mudou' | 'mudou-durante' | 'sem-bloco' | 'sem-registro' | 'mudou-fora' | 'existe' | 'skill', string>
   quadroAntigo: string
   quadroErro: string
   skillSemPasta: string
@@ -196,6 +211,7 @@ export type Catalogo = {
   editarCamposVazios: string
   editarGrupoInvalido: (dica: string) => string
   editarTrocarOuRemoverFoto: string
+  editarFotoCompartilhada: string
   editarSemLinhaQuando: string
   salvoFuncaoGrupo: string
   salvoFuncaoGrupoSoPainel: string
@@ -339,6 +355,35 @@ const EN: Catalogo = {
   skillSemPasta: 'The team folder does not exist yet. Create it first, then install the skill.',
   quadroAntigo: 'Team folder slow or unavailable: showing the last reading.',
   quadroErro: 'The panel could not read the team data. Will retry.',
+  setupCampoInvalido: (campo) => `Check "${campo}": use plain text, without quotes, backticks, dollar signs, backslashes or line breaks, and respect the size limit.`,
+  setupBaseInvalida: 'This team folder path cannot be used in the bot commands (it has quotes, backticks, dollar signs or backslashes). Choose another folder.',
+  setupGruposInvalidos: 'Define 1 to 8 groups, each with a name and an id of lowercase letters, digits and hyphens.',
+  setupBotRepetido: (nome) => `Two bots would be named "${nome}". Rename one.`,
+  setupHashMudou: 'The plan changed after you reviewed it. Review it again before applying.',
+  setupRegraInvalida: (id) => `The text of the rule "${id}" is not valid (up to 2000 characters, no control characters).`,
+  setupSemBase: 'Choose a team folder first.',
+  setupNaoGravou: 'The team folder could not be prepared. Nothing about the configuration was saved.',
+  setupMantido: 'already exists, kept as it is',
+  setupEspecialistaRepetido: 'The same specialist appears twice in one group. Each group can have a specialist only once.',
+  setupBotForaDoPlano: 'This bot is not in the plan.',
+  setupBotSemGrupo: (bot, grupo) => `The bot "${bot}" is in the group "${grupo}", which is not in the list of groups. Choose one of the groups for it.`,
+  setupBotAindaNao: 'This bot does not exist in Orca yet. Accept its card first.',
+  setupSemPermissao: 'Tick the permission box for this bot first.',
+  setupMotivo: {
+    'sem-pasta': 'The bot folder was not found.',
+    'id-diferente': 'The bot folder does not match this bot (different id in bot.json). Nothing was written.',
+    link: 'The bot folder or file is a link. Nothing was written.',
+    'nao-utf8': 'SOUL.md is not valid UTF-8 text. Nothing was written.',
+    alterada: 'This SOUL already has its own sections. Nothing was written: copy the text and paste it by hand.',
+    'bloco-alterado': 'The Team Panel block in this SOUL was edited after it was written. Nothing was changed: edit the block by hand.',
+    'previa-mudou': 'The SOUL or the rules changed after the preview. Look at the preview again.',
+    'mudou-durante': 'The SOUL changed while I was writing; it is untouched. Try again.',
+    'sem-bloco': 'There is no Team Panel block to remove.',
+    'sem-registro': 'Team Panel did not write this SOUL, so there is nothing to undo.',
+    'mudou-fora': 'The SOUL changed outside the block; I will remove only the Team Panel block and keep your changes. Check the preview and confirm.',
+    existe: 'already exists, kept as it is',
+    skill: 'Unknown skill.'
+  },
   respostaIncerta: 'Orca took too long to answer. The reply may or may not have arrived: check the chat before sending again.',
   agenteNaoAtivo: 'This agent is no longer active.',
 
@@ -409,6 +454,7 @@ const EN: Catalogo = {
   editarCamposVazios: 'Role, "Call when", and group cannot be empty.',
   editarGrupoInvalido: (dica) => `Invalid group. ${dica}`,
   editarTrocarOuRemoverFoto: 'Choose either to replace or remove the photo, not both.',
+  editarFotoCompartilhada: 'This photo is shared with the same specialist in another group (it comes from an older version). Choose a new photo for this group instead, or remove it in the other group.',
   editarSemLinhaQuando: 'This specialist has no row in equipe.md, so "Call when" cannot be edited here. Group and role are saved only in the panel; equipe.md is not modified.',
   salvoFuncaoGrupo: 'role and group',
   salvoFuncaoGrupoSoPainel: 'role and group (panel only, no row in equipe.md)',
@@ -548,6 +594,35 @@ const PT_BR: Catalogo = {
   skillSemPasta: 'A pasta da equipe ainda não existe. Crie a pasta primeiro e depois instale a skill.',
   quadroAntigo: 'Pasta de equipe lenta ou indisponível: mostrando a última leitura.',
   quadroErro: 'O painel não conseguiu ler os dados da equipe. Vou tentar de novo.',
+  setupCampoInvalido: (campo) => `Confira "${campo}": use texto simples, sem aspas, crases, cifrão, barra invertida nem quebra de linha, e respeite o limite de tamanho.`,
+  setupBaseInvalida: 'O caminho desta pasta da equipe não pode entrar nos comandos dos bots (tem aspas, crase, cifrão ou barra invertida). Escolha outra pasta.',
+  setupGruposInvalidos: 'Defina de 1 a 8 grupos, cada um com nome e um id de letras minúsculas, números e hífens.',
+  setupBotRepetido: (nome) => `Dois bots teriam o nome "${nome}". Renomeie um deles.`,
+  setupHashMudou: 'O plano mudou depois da sua revisão. Revise de novo antes de aplicar.',
+  setupRegraInvalida: (id) => `O texto da regra "${id}" não é válido (até 2000 caracteres, sem caracteres de controle).`,
+  setupSemBase: 'Escolha primeiro a pasta da equipe.',
+  setupNaoGravou: 'Não consegui preparar a pasta da equipe. Nada da configuração foi gravado.',
+  setupMantido: 'já existe, mantido como está',
+  setupEspecialistaRepetido: 'O mesmo especialista aparece duas vezes num grupo. Cada grupo pode ter um especialista só uma vez.',
+  setupBotForaDoPlano: 'Este bot não está no plano.',
+  setupBotSemGrupo: (bot, grupo) => `O bot "${bot}" está no grupo "${grupo}", que não está na lista de grupos. Escolha um dos grupos para ele.`,
+  setupBotAindaNao: 'Este bot ainda não existe no Orca. Aceite o cartão dele primeiro.',
+  setupSemPermissao: 'Marque primeiro a caixa de permissão deste bot.',
+  setupMotivo: {
+    'sem-pasta': 'Não achei a pasta do bot.',
+    'id-diferente': 'A pasta do bot não confere com este bot (id diferente no bot.json). Nada foi gravado.',
+    link: 'A pasta ou o arquivo do bot é um link. Nada foi gravado.',
+    'nao-utf8': 'O SOUL.md não é texto UTF-8 válido. Nada foi gravado.',
+    alterada: 'Esta SOUL já tem seções próprias. Nada foi gravado: copie o texto e cole à mão.',
+    'bloco-alterado': 'O bloco do Team Panel nesta SOUL foi editado depois de gravado. Nada foi alterado: ajuste o bloco à mão.',
+    'previa-mudou': 'A SOUL ou as regras mudaram depois da prévia. Veja a prévia de novo.',
+    'mudou-durante': 'A SOUL mudou enquanto eu gravava; ela ficou intacta. Tente de novo.',
+    'sem-bloco': 'Não há bloco do Team Panel para remover.',
+    'sem-registro': 'O Team Panel não gravou esta SOUL, então não há o que desfazer.',
+    'mudou-fora': 'A SOUL mudou fora do bloco; vou remover só o bloco do Team Panel e manter o que você mudou. Confira a prévia e confirme.',
+    existe: 'já existe, mantido como está',
+    skill: 'Skill desconhecida.'
+  },
   respostaIncerta: 'O Orca demorou a responder. A resposta pode ou não ter chegado: confira o chat antes de enviar de novo.',
   agenteNaoAtivo: 'Este agente não está mais ativo.',
 
@@ -618,6 +693,7 @@ const PT_BR: Catalogo = {
   editarCamposVazios: 'Função, "chame quando" e grupo não podem ficar vazios.',
   editarGrupoInvalido: (dica) => `Grupo inválido. ${dica}`,
   editarTrocarOuRemoverFoto: 'Escolha trocar ou remover a foto, não os dois.',
+  editarFotoCompartilhada: 'Esta foto é compartilhada com o mesmo especialista em outro grupo (vem de uma versão anterior). Escolha uma foto nova para este grupo, ou remova no outro grupo.',
   editarSemLinhaQuando: 'Este especialista não tem linha na tabela do equipe.md, então "Chame quando" não pode ser editado aqui. Grupo e função ficam só no painel; o equipe.md não é alterado.',
   salvoFuncaoGrupo: 'função e grupo',
   salvoFuncaoGrupoSoPainel: 'função e grupo (só no painel, sem linha no equipe.md)',

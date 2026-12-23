@@ -47,6 +47,18 @@ Em seguida pergunta se você quer instalar a **skill de registro de trabalho**: 
 
 Sem pasta de equipe, os botões **Novo especialista** e **Novo grupo** continuam visíveis, só desativados, com uma dica e o atalho para **Configurar**.
 
+### Montar a equipe no Configurar (1.2.0)
+Clique em **Configurar → Montar minha equipe (passo a passo)**, ou no mesmo botão do painel vazio. Escolha **Completa** (dois grupos, sete bots, seis especialistas em cada grupo, duas skills e as regras principais), **Mínima** (um grupo, um bot) ou **Personalizada**, e ajuste a pasta da equipe, os grupos, bots, especialistas, skills e regras. Cada regra tem prévia editável. Nada é gravado até a tela **Revisão**, onde você vê cada pasta e arquivo, cada bot que será oferecido e o bloco da SOUL de cada bot, e clica em **Aplicar**.
+
+- **Aplicar** grava a pasta da equipe (só arquivos novos, nunca por cima de um existente) e a configuração do painel. Se algum destino estiver bloqueado (por exemplo um arquivo onde deveria haver uma pasta), nada é gravado e a configuração fica como estava.
+- **Criar os bots:** o painel monta um prompt com um comando `orca bot create --offer` por bot. Cole no chat de qualquer agente que você já usa; cada comando mostra um cartão nesse chat e você aceita um por um ali. O painel confere o Orca a cada 3 segundos (por até 15 minutos) e põe cada bot aceito no grupo dele na hora. Bots que já existem não são oferecidos de novo.
+- **Completar os bots:** para cada bot aceito cuja caixa de permissão você marcou, veja o `SOUL.md` final e grave. O bloco entra antes de `## How I work` ou `## Never`, só se a SOUL ainda é a que o Orca criou ou já tem o bloco do Team Panel intacto; uma SOUL com seções suas fica como está e você recebe o texto para colar. Antes, uma cópia de segurança vai para `~/.orca-team-panel/backups/bots/<id>/`, e **Desfazer** restaura a SOUL quando ela não mudou depois.
+- **Skills:** as skills compartilhadas ficam em `<pasta da equipe>/skills/`. O bloco da SOUL manda o bot lê-las ali ("atalho"), que é o que o bot segue de forma confiável.
+- **Organizar na barra lateral:** o Orca não deixa plugins criarem pastas de bots, então o último passo lista, por grupo, a pasta a criar no Orca e os bots a arrastar para ela.
+- **Especialistas em vários grupos:** o mesmo especialista pode existir em cada grupo, com persona, memória, registro e retrato próprios.
+
+Verificado com um bot real: o Orca põe o cartão da oferta no chat que rodou o comando; um bot kiro segue o bloco marcado na SOUL; trocar o agente do bot com `orca bot set` não regravou a SOUL. Não verificado: se reiniciar o Orca mantém a SOUL como gravada, e se bots claude ou codex leem skills copiadas na pasta do bot (um bot kiro não leu).
+
 ### 2. Pasta de equipe opcional (especialistas e histórico)
 Clique em **Configurar** e escolha **Com uma pasta de equipe** se quiser:
 - organizar bots e especialistas em lados livres (até 8);
@@ -67,8 +79,9 @@ Especialistas são 100% opcionais e só são criados quando você escolhe criar 
 
 - **CLI do Orca (leitura):** `bot list --json`, `bot item list --bot <nome> --status needs-you --json` (perguntas pendentes dos bots), `agent list --json` e `agent read` (para ler a conversa dentro do painel).
 - **CLI do Orca (escrita, só quando você clica em Enviar resposta, depois de ver o texto exato):** `agent send --id orca_session_id:<chat do bot> --text=<sua resposta> --json`. É o único comando que altera algo no Orca. O chat de destino é lido de novo no Orca na hora do envio, a resposta vai como um único argumento (nunca por um shell) e o texto da resposta nunca é gravado em logs.
-- **Metadados dos bots do Orca (só leitura):** `~/.orca/bots/<bot>` (`bot.json`, `avatar.png`/`.jpg`, `SOUL.md`, `AGENTS.md`) e os mascotes da própria instalação do Orca quando presentes.
-- **Pasta de configuração e pasta da equipe escolhida:** únicos locais onde o plugin grava. Recusa links simbólicos, `..`, pastas do sistema e a pasta pessoal inteira.
+- **Metadados dos bots do Orca (leitura):** `~/.orca/bots/<bot>` (`bot.json`, `avatar.png`/`.jpg`, `SOUL.md`, `AGENTS.md`) e os mascotes da própria instalação do Orca quando presentes.
+- **Pasta de configuração e pasta da equipe escolhida:** onde o plugin grava os próprios arquivos. Recusa links simbólicos, `..`, pastas do sistema e a pasta pessoal inteira.
+- **`SOUL.md` de um bot (só na montagem da equipe, só com a sua permissão):** depois que você marca *Permito que o Team Panel escreva a SOUL de X* e aprova a prévia final exata, o plugin acrescenta um bloco marcado (`<!-- team-panel:inicio v1 -->` … `<!-- team-panel:fim -->`) ao `SOUL.md` desse bot. Nunca grava `AGENTS.md`, `CLAUDE.md`, `bot.json`, `MEMORY.md` nem `memory/`. O modo cópia, opcional, também grava `skills/<skill>/SKILL.md` na pasta do bot, nunca por cima de um arquivo existente.
 - **Avisos no desktop:** opcionais (liga/desliga em Configurar).
 - **Rede:** nenhuma (sem permissão de rede).
 

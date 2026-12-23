@@ -64,14 +64,14 @@ test('legacy layout config: overrides, .png portraits, fallback roles, local fal
     assert.deepEqual(await arvore(base), antes)
     assert.deepEqual(await w.request('equipe.editar', { lado: 'pessoal', id: 'ana', nome: 'Aninha 2', imagem: WEBP }), { ok: true })
     const depois = await arvore(base)
-    assert.ok(depois.includes('ferramentas/equipe-painel.json') && depois.includes('ferramentas/retratos/ana.png') && !depois.some((n) => n.startsWith('.equipe')), depois.join(','))
+    assert.ok(depois.includes('ferramentas/equipe-painel.json') && depois.includes('ferramentas/retratos/pessoal/ana.png') && depois.includes('ferramentas/retratos/ana.png') && !depois.some((n) => n.startsWith('.equipe')), depois.join(','))
     assert.ok((await readFile(join(base, 'ferramentas', 'equipe-painel.json'), 'utf8')).includes('Aninha 2'))
     assert.ok((await w.request('equipe.foto', { id: 'ana' })).dados.startsWith('data:image/webp;base64,'))
     const estado = await w.request('equipe.estado')
     const de_novo = await w.request('equipe.config.gravar', { config: { ...estado.config, assistente: { passo: 7, concluido: true } } })
     assert.deepEqual([de_novo.estado.config.pastas, { ...de_novo.estado.config.funcoes }, de_novo.estado.config.imagens], [layout, { luis: 'Revisor', ana: 'Overridden by equipe.md' }, { pixelAte: 128 }])
     const c = await w.request('equipe.criar', { lado: 'pessoal', nome: 'Caio', funcao: 'x', contexto: 'y', imagem: WEBP })
-    assert.equal(c.ok, true, c.erro); assert.ok((await arvore(base)).includes('ferramentas/retratos/caio.png'))
+    assert.equal(c.ok, true, c.erro); assert.ok((await arvore(base)).includes('ferramentas/retratos/pessoal/caio.png'))
   } finally { await w.deactivate(); await rm(raiz, { recursive: true, force: true }) }
 })
 

@@ -17,6 +17,7 @@ import { fotoInfo, fotoPedaco } from './imagens'
 import { lePerguntas, responder } from './perguntas'
 import { encolheQuadro } from './limites'
 import { mudarLadoDoBot } from './ladobot'
+import { criaSetup } from './setup-worker'
 import { instalarSkill } from './skill'
 import { TEMPOS } from './padroes'
 import type { BotInfo, Locale, PerguntaBot, Quadro } from './protocol'
@@ -155,8 +156,9 @@ export function iniciar(orca: OrcaWorkerApi, baseFixa?: string, dep: Partial<Dep
     if (!a) { try { rastro.log(`clique: ${rastro.passos.join(' ')} ramo=nao-abriu`) } catch { /* log only */ } return { aberto: null, motivo: t(localeAtual()).agenteNaoAtivo } }
     return abreChat(orca, a, rastro)
   })
-  trata('equipe.foto', async ({ id }) => fotoInfo(id, dep.casa, base))
-  trata('equipe.foto.parte', async ({ id, i }) => (await fotoPedaco(id, i, dep.casa, base)) ?? { b64: '', bytes: 0 })
+  const ladoFoto = (l: unknown) => typeof l === 'string' && /^[a-z0-9-]{1,40}$/.test(l) ? l : undefined
+  trata('equipe.foto', async ({ id, lado }) => fotoInfo(id, dep.casa, base, undefined, ladoFoto(lado)))
+  trata('equipe.foto.parte', async ({ id, i, lado }) => (await fotoPedaco(id, i, dep.casa, base, undefined, ladoFoto(lado))) ?? { b64: '', bytes: 0 })
 
   // IDE locale synchronization from panel (`window.orca.locale`) -> worker + persistent storage.
   trata('equipe.idioma', async (x?: { locale?: string }): Promise<{ locale: Locale }> => {
@@ -189,6 +191,15 @@ export function iniciar(orca: OrcaWorkerApi, baseFixa?: string, dep: Partial<Dep
     limpaCache(); botsAte = 0
     return { ok: true, estado: await estadoGeral(true) }
   })
+  const setup = criaSetup({ lerOrca, atualizaBots: (f) => bots(f), log: (m) => orca.log(m), aoGravar: (b) => { configExiste = true; erroConfig = ''; if (dinamico) base = b; limpaCache(); botsAte = 0 } })
+  trata('equipe.setup.preset', (x) => setup.preset(x))
+  trata('equipe.setup.plano', (x) => setup.plano(x))
+  trata('equipe.setup.aplicar', (x) => setup.aplicar(x))
+  trata('equipe.setup.bots', (x) => setup.bots(x))
+  trata('equipe.setup.previa', (x) => setup.previa(x))
+  trata('equipe.setup.completar', (x) => setup.completar(x))
+  trata('equipe.setup.desfazer', (x) => setup.desfazer(x))
+  trata('equipe.setup.regras', (x) => setup.regras(x))
   trata('equipe.bot.lado', async (x?: { id?: unknown; lado?: unknown }) => {
     await bots()
     const r = await mudarLadoDoBot(x ?? {})

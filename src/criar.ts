@@ -5,7 +5,7 @@ import { isAbsolute, join, relative, resolve } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import type { Novo } from './protocol'
 import { BOTS } from './bots'
-import { configAtual, ehLado, idsDosLados, nomeDoLado, partesDados, partesRetrato } from './config'
+import { configAtual, ehLado, idsDosLados, nomeDoLado, partesDados, partesRetratoGrupo } from './config'
 import { localeEfetivo, t } from './i18n'
 import { LIMITES } from './padroes'
 import { tabelaDoGrupo } from './equipemd'
@@ -265,7 +265,8 @@ export async function criar(base: string, x: Novo, antesDePublicar?: () => Promi
     const texto = original.toString('utf8')
     exige(Buffer.from(texto).equals(original), cat.equipePrecisaUtf8)
     const repetido = cat.especialistaRepetido
-    for (const l of idsDosLados()) {
+    // A specialist is identified by (group, id): the same id may exist in other groups, never twice in the same one.
+    for (const l of [lado]) {
       for (const dir of ['personas', 'memoria']) {
         const nomes = await readdir(await seguro(base, l, dir)).catch(e => {
           if (e.code !== 'ENOENT') throw e
@@ -275,7 +276,7 @@ export async function criar(base: string, x: Novo, antesDePublicar?: () => Promi
       }
     }
     exige(!new RegExp('^\\|\\s*\\*\\*' + id + '\\*\\*', 'im').test(texto), repetido)
-    const retrato = await seguro(...partesRetrato(base, id))
+    const retrato = await seguro(...partesRetratoGrupo(base, lado, id))
     exige(!(await lstat(retrato).catch(e => { if (e.code !== 'ENOENT') throw e })), repetido)
     const atualizado = inserir(texto, d)
     for (const dir of ['personas', 'memoria']) await pasta(await seguro(base, lado, dir))
@@ -286,6 +287,7 @@ export async function criar(base: string, x: Novo, antesDePublicar?: () => Promi
       for (let k = 1; k < dadosParts.length; k++) await pasta(await seguro(dadosParts[0], ...dadosParts.slice(1, k + 1)))
       const retratoParts = configAtual().pastas.retratos.split('/').filter(Boolean)
       for (let k = 0; k < retratoParts.length; k++) await pasta(await seguro(...dadosParts, ...retratoParts.slice(0, k + 1)))
+      await pasta(await seguro(...dadosParts, ...retratoParts, lado))
       await novo(retrato, png)
     }
     const tmp = equipe + '.' + randomUUID() + '.tmp'

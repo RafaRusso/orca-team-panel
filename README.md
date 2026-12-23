@@ -47,6 +47,18 @@ Then it asks whether to install the **work log skill**: a plain-text file that t
 
 Without a team folder, the **New specialist** and **New group** buttons stay visible but disabled, with a hint and a **Configure** shortcut.
 
+### Set up your team in Configure (1.2.0)
+Click **Configure → Set up my team (step by step)**, or the same button on the empty panel. Choose **Complete** (two groups, seven bots, six specialists in each group, two skills and the main rules), **Minimal** (one group, one bot) or **Custom**, then adjust the team folder, groups, bots, specialists, skills and rules. Every rule has an editable preview. Nothing is written until the **Review** screen, where you see every folder and file, every bot to be offered and the SOUL block of each bot, and click **Apply**.
+
+- **Apply** writes the team folder (only new files, never over an existing one) and the panel configuration. If any target is blocked (for example a file where a folder must go), nothing is written and the configuration is unchanged.
+- **Create the bots:** the panel builds one prompt with an `orca bot create --offer` command per bot. Paste it into the chat of any agent you already use; each command shows a card in that chat and you accept each one there. The panel checks Orca every 3 seconds (up to 15 minutes) and puts each accepted bot in its group right away. Bots that already exist are not offered again.
+- **Complete the bots:** for each accepted bot whose permission box you ticked, see the final `SOUL.md` and write it. The block is inserted before `## How I work` or `## Never`, only if the SOUL is still the one Orca created or already has Team Panel's untouched block; a SOUL with your own sections is left alone and you get the text to paste. A backup goes to `~/.orca-team-panel/backups/bots/<id>/` first, and **Undo** restores the SOUL when it has not changed since.
+- **Skills:** the shared skills live in `<team folder>/skills/`. The SOUL block tells the bot to read them there ("pointer"), which is what a bot reliably follows.
+- **Organize the sidebar:** Orca has no way for plugins to create bot folders, so the last step lists, per group, the folder to create in Orca and the bots to drag into it.
+- **Specialists in several groups:** the same specialist can exist in each group, with its own persona, memory, work log and portrait.
+
+Verified with a real bot: Orca puts the offer card in the chat that ran the command; a kiro bot follows the marked block in its SOUL; changing the bot's agent with `orca bot set` did not rewrite the SOUL. Not verified: whether restarting Orca keeps the SOUL as written, and whether claude or codex bots read skills copied into the bot folder (a kiro bot did not).
+
 ### 2. Optional team folder (specialists & work logs)
 Click **Configure** and choose **With a team folder** if you want to:
 - organize bots and specialists into custom sides (up to 8);
@@ -67,8 +79,9 @@ Specialists are 100% opt-in and are only created when you explicitly create one.
 
 - **Orca CLI (read):** `bot list --json`, `bot item list --bot <name> --status needs-you --json` (pending bot questions), `agent list --json`, and `agent read` (for viewing conversations inside the panel).
 - **Orca CLI (write, only when you click Send reply, after the exact text is shown):** `agent send --id orca_session_id:<bot chat> --text=<your reply> --json`. This is the only command that changes anything in Orca. The target chat is re-read from Orca at send time, the reply is passed as a single argument (never through a shell), and the reply text is never written to logs.
-- **Orca bot metadata (read-only):** `~/.orca/bots/<bot>` (`bot.json`, `avatar.png`/`.jpg`, `SOUL.md`, `AGENTS.md`) and Orca's own installed mascot assets when present.
-- **Configuration folder & chosen team folder:** the only places where the plugin writes. Refuses symlinks, path traversal (`..`), system folders, and your bare home directory.
+- **Orca bot metadata (read):** `~/.orca/bots/<bot>` (`bot.json`, `avatar.png`/`.jpg`, `SOUL.md`, `AGENTS.md`) and Orca's own installed mascot assets when present.
+- **Configuration folder & chosen team folder:** where the plugin writes its own files. Refuses symlinks, path traversal (`..`), system folders, and your bare home directory.
+- **A bot's `SOUL.md` (only in team setup, only with your permission):** after you tick *I allow Team Panel to write the SOUL of X* and approve the exact final preview, the plugin adds a marked block (`<!-- team-panel:inicio v1 -->` … `<!-- team-panel:fim -->`) to that bot's `SOUL.md`. It never writes `AGENTS.md`, `CLAUDE.md`, `bot.json`, `MEMORY.md` or `memory/`. Optional copy mode also writes `skills/<skill>/SKILL.md` in the bot folder, never over an existing file.
 - **Desktop notifications:** optional (toggle in **Configure**).
 - **Network:** none (no network capability requested).
 

@@ -2,6 +2,8 @@
 // Rules: user data never lives here and always passes through t() before entering HTML.
 // Static HTML (index.html) uses data-t, data-t-placeholder, data-t-aria, and data-t-title via aplicaTextos().
 
+import { SU } from './textos-setup.js'
+
 /** Resolves any BCP-47/POSIX locale tag to 'pt-BR' or 'en' (non-Portuguese falls back to 'en'). */
 export const resolveLocale = (tag) => /^pt(?:[-_]|$)/i.test(String(tag ?? '').trim()) ? 'pt-BR' : 'en'
 
@@ -534,6 +536,8 @@ export const DIC = {
     }
   }
 }
+DIC.en.su = SU.en
+DIC['pt-BR'].su = SU['pt-BR']
 
 // In browser/Orca panel frames, default immediately to IDE locale; in bare Node imports (backend tests), keep 'pt-BR' until setLocale() is called.
 let localeAtual = typeof window !== 'undefined' ? resolveLocale(detectaLocale()) : 'pt-BR'
