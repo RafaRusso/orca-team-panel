@@ -61,6 +61,8 @@ export const TEMPOS = {
   leituraOrca: 20_000,
   /** Status bar and notification watcher interval. */
   vigia: 5_000,
+  /** How long the worker waits for a board read before answering with the last good one (ms). The panel's own request timeout is longer. */
+  quadroPrazo: 20_000,
   /** Timeout for Orca CLI read commands. */
   comandoOrca: 15_000
 }

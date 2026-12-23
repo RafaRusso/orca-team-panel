@@ -7,7 +7,7 @@ A local-only Orca plugin that gives you a live view of your Orca bots and option
 - **Zero-state out of the box:** opens immediately with the bots you already have in Orca (including 0 bots, with a clean empty state). Nothing is written to disk and no specialists are created until you choose to configure a team folder.
 - **Cross-platform:** works on **Windows**, **macOS**, and **Linux** using pure Node.js (no PowerShell, no Python, no external runtime dependencies).
 - **Bilingual (EN + PT-BR):** automatically follows Orca's IDE language (`window.orca.locale`) with a manual override in **Configure**.
-- **Local-only & privacy-first:** no network capability, no telemetry, no bundled third-party assets.
+- **Local-only & privacy-first:** no network capability, no telemetry, no bundled third-party assets. The only thing it ever sends is a reply to a bot's chat (`orca agent send`), and only after you click **Send reply** with the exact text shown first.
 
 ## Requirements
 
@@ -35,6 +35,18 @@ Open the **Team** panel in the Orca sidebar.
 ### 1. Orca bots only (default)
 No setup required. Team Panel reads your bots (`orca bot list`) and live agent activity (`orca agent list`) and shows the live flow, portraits, and status bar summary immediately. You can still customize card display names, emojis, roles, and avatars locally via right-click → **Edit** without modifying Orca's `bot.json`.
 
+### Answer a bot's question without opening its chat
+When a bot has a **Needs you** item, its card shows a **?** badge and a **Bot questions** section appears at the top. Click the bot (or the entry) to see the question, the bot's options as buttons, and a free-text box. The panel shows the exact text that will be sent. Nothing is sent until you click **Send reply**. The reply reaches the bot's chat as a message from you, like typing in that chat, so the chat tab does not need to be open. Orca keeps the item under **Needs you** until the bot updates it, and the card shows **Replied, waiting for the bot** meanwhile.
+
+If the bot has no chat open on this machine, if the question is no longer pending, or if Orca refuses the message, the panel says so and nothing is sent. With no bots, or no pending questions, the panel looks exactly as before.
+
+### Alert for work without a log, and the optional skill
+In **Configure → Status**, tick *Alert when an agent works without an open log*. If no team folder exists yet, the panel first says exactly what it will do ("I will create this folder: …"), and only after you click **Create folder** does it create, for each side, `equipe.md` (a template), `personas/`, `memoria/` and `diario/`. It writes only inside that folder and never overwrites a file.
+
+Then it asks whether to install the **work log skill**: a plain-text file that tells a bot how to write one Markdown log per request in `diario/` (the format this panel reads). It is saved at `<team folder>/skills/memoria-viva/SKILL.md` (the path is shown first; an existing file is never changed). To use it, add one line to your bot's instructions in Orca, "Follow `<that path>` on every request"; Team Panel never edits your bots. Say **Not now** and nothing is written; the alert still works for logs that already exist.
+
+Without a team folder, the **New specialist** and **New group** buttons stay visible but disabled, with a hint and a **Configure** shortcut.
+
 ### 2. Optional team folder (specialists & work logs)
 Click **Configure** and choose **With a team folder** if you want to:
 - organize bots and specialists into custom sides (up to 8);
@@ -53,15 +65,21 @@ Specialists are 100% opt-in and are only created when you explicitly create one.
 
 ## What the plugin accesses
 
-- **Orca CLI (read-only):** `bot list --json`, `agent list --json`, and `agent read` (for viewing conversations inside the panel).
+- **Orca CLI (read):** `bot list --json`, `bot item list --bot <name> --status needs-you --json` (pending bot questions), `agent list --json`, and `agent read` (for viewing conversations inside the panel).
+- **Orca CLI (write, only when you click Send reply, after the exact text is shown):** `agent send --id orca_session_id:<bot chat> --text=<your reply> --json`. This is the only command that changes anything in Orca. The target chat is re-read from Orca at send time, the reply is passed as a single argument (never through a shell), and the reply text is never written to logs.
 - **Orca bot metadata (read-only):** `~/.orca/bots/<bot>` (`bot.json`, `avatar.png`/`.jpg`, `SOUL.md`, `AGENTS.md`) and Orca's own installed mascot assets when present.
 - **Configuration folder & chosen team folder:** the only places where the plugin writes. Refuses symlinks, path traversal (`..`), system folders, and your bare home directory.
 - **Desktop notifications:** optional (toggle in **Configure**).
 - **Network:** none (no network capability requested).
 
+## Updating from 1.0.0 (permissions)
+
+Version 1.1.0 adds no manifest capability and still requests no network access: the capabilities stay `notifications:show`, `storage:own`, `workspace:read`, and `workspace:write`. What changes is the plugin's code (its content hash), so Orca asks you to approve the update again (`orca plugin update <plugin-key>`, then the `--approve <code>` command it prints). As a `trusted-worker`, the plugin already ran with your user account's access; the new behavior is one extra Orca CLI call, `agent send`, run only after your click.
+
 ## Troubleshooting
 
 - **"Could not reach Orca":** make sure Orca is open and its CLI (`orca` / `orca-ide` or `ORCA_CLI_COMMAND`) is accessible, then click **Refresh**.
+- **Bot questions do not appear:** they come from items in **Needs you** (`orca bot item list`). Click **Refresh**; if Orca is closed or too old to have `bot item`, the panel shows a note until a later read succeeds.
 - **Bot shown under "No side":** open **Configure → Bots** and assign its side manually.
 - **"Team folder does not respond":** the configured folder was moved or its disk/sync drive is unavailable. The panel continues showing your Orca bots until it returns.
 - **Large bot avatar takes a moment to appear:** the Orca bridge caps single messages around 60 KB, so larger avatars are transferred in chunks and resized in the panel.

@@ -24,7 +24,7 @@ export type Membro = { vivoSessao?: string; semLinha?: boolean; vivoTitulo?: str
 /** Groups from each side's equipe.md in file order, including empty ones. */
 export type Grupos = Record<string, string[]>
 export type LadoInfo = { id: string; nome: string; emoji: string }
-export type Quadro = { locale?: Locale; imagemPixelAte?: number; lados?: LadoInfo[]; usuario?: string; soOrca?: boolean; aviso?: string; grupos?: Grupos; ok: boolean; erro?: string; pc: string; membros: Membro[]; semRegistro?: SemRegistro[]; conferido?: boolean; incompleto?: boolean }
+export type Quadro = { lendo?: boolean; locale?: Locale; imagemPixelAte?: number; lados?: LadoInfo[]; usuario?: string; soOrca?: boolean; aviso?: string; grupos?: Grupos; ok: boolean; erro?: string; pc: string; membros: Membro[]; semRegistro?: SemRegistro[]; conferido?: boolean; incompleto?: boolean }
 /** Live Orca agent working without an open work log entry. */
 export type SemRegistro = { id: string; nome: string; persona: string | null; bot: boolean; avisa: boolean; agente: string; titulo: string; espaco: string; desde: number }
 export type Fala = { tipo: 'pedido'; de: string; texto: string } | { tipo: 'agente'; texto: string } | { tipo: 'acoes'; n: number }
@@ -50,8 +50,18 @@ export type EstadoGeral = {
 export type PastaValidada = { ok: boolean; estado: 'nova' | 'existente' | 'invalida'; motivo?: string; temEquipe?: boolean; ladosEncontrados?: string[]; layout?: { dados: string; painel: string; retratos: string; extensao: string } }
 export type BotInfo = { id: string; nome: string; agente: string; funcao: string; lado: string }
 
+/** A choice offered by the bot with its question. */
+export type Opcao = { rotulo: string; detalhe: string; recomendada: boolean }
+/** One question of a pending item; `opcoes` may be empty (free text only). */
+export type Questao = { pergunta: string; opcoes: Opcao[]; multi: boolean }
+/** An open "Needs you" item of an Orca bot. `temChat` is true when its chat can receive a reply from this panel. */
+export type PerguntaBot = { botId: string; botNome: string; item: string; numero: number; titulo: string; questoes: Questao[]; temChat: boolean; desde: number }
+
 declare module 'orca' {
   interface PluginRequests {
+    'equipe.skill.instalar': { input: { caminho: string }; output: { ok: boolean; erro?: string; caminho?: string; jaExistia?: boolean } }
+    'equipe.perguntas': { input: { forcar?: boolean } | undefined; output: { ok: boolean; erro?: string; perguntas: PerguntaBot[] } }
+    'equipe.responder': { input: { botId: string; item: string; texto: string }; output: { ok: boolean; erro?: string; sumiu?: boolean } }
     'equipe.quadro': { output: Quadro }
     'equipe.historico': { input: { lado: string; id: string }; output: { trabalhos: Trabalho[] } }
     'equipe.entrada': { input: { lado: string; id: string; arquivo: string }; output: { texto: string } }
@@ -68,7 +78,7 @@ declare module 'orca' {
     'equipe.idioma': { input: { locale: string }; output: { locale: Locale } }
     'equipe.config.gravar': { input: { config: unknown }; output: { ok: boolean; erro?: string; estado?: EstadoGeral } }
     'equipe.pasta.validar': { input: { caminho: string }; output: PastaValidada }
-    'equipe.pasta.preparar': { input: { caminho?: string }; output: { ok: boolean; erro?: string; criados?: string[] } }
+    'equipe.pasta.preparar': { input: { caminho?: string; lados?: { id: string; nome: string }[] }; output: { ok: boolean; erro?: string; criados?: string[] } }
     'equipe.bots.listar': { output: { ok: boolean; erro?: string; bots: BotInfo[] } }
     'equipe.agentes.testar': { output: { ok: boolean; erro?: string; total: number; trabalhando: number; esperando: number } }
   }

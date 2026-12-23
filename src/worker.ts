@@ -1,7 +1,8 @@
 // Worker entry point: serves panel requests, watches live agents, and manages status bar & notifications.
-// Only create, edit, and setup assistant endpoints write to disk.
+// Writes: the create, edit and setup assistant endpoints write to disk (inside the configured folders), and equipe.responder sends one reply with orca agent send,
+// only when the panel asks after the person clicks Send (the exact text was shown first).
 import type { OrcaWorkerApi } from 'orca/worker'
-import { aoVivo, conferente, listaAgentes, orcaJson, type Agente } from './agentes'
+import { aoVivo, conferente, listaAgentes, orcaEnvia, orcaJson, type Agente } from './agentes'
 import { abreChat, abrir } from './abrir'
 import { erroDaConfig, estadoGeral, prepararBase, validarPasta } from './assistente'
 import { AGENTE_BOT, BOTS, botsForamCarregados, descobreBots, FUNCAO_BOT, NOME_BOT } from './bots'
@@ -13,8 +14,11 @@ import { entrada, historico, limpaCache, quadro } from './dados'
 import { editar, renomearGrupo } from './editar'
 import { definirIdeLocale, normalizaTagLocale, t } from './i18n'
 import { fotoInfo, fotoPedaco } from './imagens'
+import { lePerguntas, responder } from './perguntas'
+import { encolheQuadro } from './limites'
+import { instalarSkill } from './skill'
 import { TEMPOS } from './padroes'
-import type { BotInfo, Locale, Quadro } from './protocol'
+import type { BotInfo, Locale, PerguntaBot, Quadro } from './protocol'
 import { T } from './textos'
 import { barra, vigia } from './vigia'
 import './protocol'
@@ -23,10 +27,10 @@ let para = () => {}
 
 export default function activate(orca: OrcaWorkerApi): void { iniciar(orca) }
 /** Testable dependency overrides (production uses real Orca CLI commands). */
-export type Deps = { orcaJson: typeof orcaJson; listaAgentes: typeof listaAgentes; vigia: boolean; casa: string }
+export type Deps = { orcaJson: typeof orcaJson; listaAgentes: typeof listaAgentes; orcaEnvia: typeof orcaEnvia; quadro: typeof quadro; vigia: boolean; casa: string }
 
 export function iniciar(orca: OrcaWorkerApi, baseFixa?: string, dep: Partial<Deps> = {}): void {
-  const lerOrca = dep.orcaJson ?? orcaJson, lerListaAgentes = dep.listaAgentes ?? listaAgentes
+  const lerQuadroBase = dep.quadro ?? quadro, lerOrca = dep.orcaJson ?? orcaJson, lerListaAgentes = dep.listaAgentes ?? listaAgentes, enviaOrca = dep.orcaEnvia ?? orcaEnvia
   const dinamico = baseFixa === undefined
   let base = baseFixa ?? '', configExiste = false, erroConfig = ''
 
@@ -65,6 +69,31 @@ export function iniciar(orca: OrcaWorkerApi, baseFixa?: string, dep: Partial<Dep
   trata('equipe.entrada', async ({ lado, id, arquivo }) => ({ texto: await entrada(lado, id, arquivo, base) }))
   trata('equipe.abrir', (alvo) => abrir(orca, alvo, base, async () => { await lerAgentes(); return agentes }, (m) => orca.log(m)))
 
+  // Pending bot questions ("Needs you" items) and direct replies. Nothing is read when there are no bots; nothing is sent without a panel request.
+  let perguntasAte = 0, perguntasCache: PerguntaBot[] = [], perguntasLendo: Promise<PerguntaBot[]> | null = null, erroPerguntas = ''
+  const listaBots = () => Object.keys(BOTS).map((id) => ({ id, nome: NOME_BOT[id] }))
+  trata('equipe.perguntas', async (x?: { forcar?: boolean }) => {
+    await bots(x?.forcar === true)
+    const lista = listaBots()
+    if (!lista.length) { perguntasCache = []; perguntasAte = 0; return { ok: true, perguntas: [] } }
+    if (x?.forcar === true) { await perguntasLendo; perguntasAte = 0 }
+    if (Date.now() >= perguntasAte && !perguntasLendo) {
+      perguntasLendo = lePerguntas(lerOrca, lista).then((r) => { erroPerguntas = ''; return perguntasCache = r.itens }).finally(() => { perguntasAte = Date.now() + TEMPOS.leituraOrca; perguntasLendo = null })
+      perguntasLendo.catch((e) => {
+        const m = e instanceof Error ? e.message : String(e)
+        if (m !== erroPerguntas) orca.log('perguntas: ' + (erroPerguntas = m))
+        perguntasCache = []
+      })
+    }
+    // A failed read stays visible (no empty list) until a later read succeeds.
+    try { const perguntas = await (perguntasLendo ?? perguntasCache); return erroPerguntas ? { ok: false, erro: erroPerguntas, perguntas: [] } : { ok: true, perguntas } } catch { return { ok: false, erro: erroPerguntas || t(localeAtual()).perguntasNaoLi, perguntas: [] } }
+  })
+  trata('equipe.responder', async (x?: { botId?: unknown; item?: unknown; texto?: unknown }) => {
+    await bots()
+    const r = await responder(lerOrca, enviaOrca, listaBots(), x ?? {}, (m) => orca.log(m))
+    perguntasAte = 0
+    return r
+  })
   const confere = conferente()
   let agentes: Agente[] | null = null, proxima = 0, lendo: Promise<void> | null = null, erro = ''
   const lerAgentes = async (forcar = false): Promise<void> => {
@@ -78,7 +107,7 @@ export function iniciar(orca: OrcaWorkerApi, baseFixa?: string, dep: Partial<Dep
   }
 
   const montar = async (): Promise<Quadro> => {
-    const q = await quadro(base, dep.casa)
+    const q = await lerQuadroBase(base, dep.casa)
     if (q.ok && agentes) {
       const info = new Map<string, { titulo: string; agente: string; sessao: string }>(), vivos = aoVivo(agentes, q, info)
       for (const m of q.membros) {
@@ -90,8 +119,32 @@ export function iniciar(orca: OrcaWorkerApi, baseFixa?: string, dep: Partial<Dep
     return { ...q, conferido: (agentes !== null || proxima === 0) && !q.incompleto, semRegistro: alarme && q.ok && !q.incompleto && agentes ? confere(agentes, q) : [] }
   }
 
-  const completo = async (): Promise<Quadro> => { await pronto; void lerAgentes(); await bots(); return montar() }
-  const forcado = async (): Promise<Quadro> => { await pronto; limpaCache(); await Promise.all([bots(true), lerAgentes(true)]); return montar() }
+  // The team folder can be slow (cloud drives). One read runs at a time; if it takes longer than TEMPOS.quadroPrazo
+  // or fails, the panel gets the last good board with a short warning instead of an empty screen.
+  let emVoo: Promise<Quadro> | null = null, ultimoBom: Quadro | null = null
+  const lerQuadro = (): Promise<Quadro> => emVoo ??= montar().then(encolheQuadro).then((q) => { if (q.ok) ultimoBom = q; return q }).finally(() => { emVoo = null })
+  const antigo = (): Quadro => ({ ...ultimoBom!, aviso: t(localeAtual()).quadroAntigo, conferido: false })
+  const comPrazo = async (): Promise<Quadro> => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const prazo = new Promise<'prazo'>((ok) => { timer = setTimeout(() => ok('prazo'), TEMPOS.quadroPrazo) })
+    const cat = t(localeAtual())
+    try {
+      const r = await Promise.race([lerQuadro(), prazo])
+      if (r === 'prazo') {
+        lerQuadro().catch(() => {})
+        orca.log('quadro: leitura lenta, usando a ultima')
+        return ultimoBom ? antigo() : { ok: false, lendo: true, pc: '', membros: [] }
+      }
+      if (r.ok || !ultimoBom) return r
+      orca.log('quadro: leitura sem sucesso, usando a ultima')
+      return antigo()
+    } catch (e) {
+      orca.log(`quadro: falhou (${String((e as { code?: unknown })?.code ?? 'erro').slice(0, 40)})`)
+      return ultimoBom ? antigo() : { ok: false, erro: cat.quadroErro, pc: '', membros: [] }
+    } finally { clearTimeout(timer) }
+  }
+  const completo = async (): Promise<Quadro> => { await pronto; void lerAgentes(); await bots(); return comPrazo() }
+  const forcado = async (): Promise<Quadro> => { await pronto; limpaCache(); await Promise.all([bots(true), lerAgentes(true)]); return comPrazo() }
   trata('equipe.quadro', completo)
   trata('equipe.atualizar', forcado)
   trata('equipe.conversa', async (alvo) => { await bots(); return conversa(alvo, await quadro(base, dep.casa)) })
@@ -135,9 +188,17 @@ export function iniciar(orca: OrcaWorkerApi, baseFixa?: string, dep: Partial<Dep
     limpaCache(); botsAte = 0
     return { ok: true, estado: await estadoGeral(true) }
   })
+  trata('equipe.skill.instalar', (x?: { caminho?: unknown }) => instalarSkill(x?.caminho, localeAtual()))
   trata('equipe.pasta.validar', ({ caminho }) => validarPasta(caminho))
-  trata('equipe.pasta.preparar', async () => {
-    try { return { ok: true, criados: await prepararBase() } } catch (e) { return { ok: false, erro: e instanceof Error ? e.message : T.configNaoGravou } }
+  trata('equipe.pasta.preparar', async (x?: { caminho?: string; lados?: { id: string; nome: string }[] }) => {
+    try {
+      if (typeof x?.caminho === 'string') {
+        const erroLados = Array.isArray(x.lados) ? erroDaConfig({ lados: x.lados }) : T.ladoNomeVazio
+        if (erroLados) return { ok: false, erro: erroLados }
+        return { ok: true, criados: await prepararBase({ caminho: x.caminho, lados: x.lados!.map((l) => ({ id: l.id, nome: l.nome.trim() })) }) }
+      }
+      return { ok: true, criados: await prepararBase() }
+    } catch (e) { return { ok: false, erro: e instanceof Error ? e.message : T.configNaoGravou } }
   })
   trata('equipe.bots.listar', async (): Promise<{ ok: boolean; erro?: string; bots: BotInfo[] }> => {
     await bots(true)

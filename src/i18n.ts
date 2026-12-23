@@ -113,6 +113,16 @@ export type Catalogo = {
   agenteNaCasaDe: (nome: string) => string
   agentesFormatoDesconhecido: string
   botsFormatoDesconhecido: string
+  perguntasFormatoDesconhecido: string
+  perguntasNaoLi: string
+  respostaInvalida: (max: number) => string
+  respostaSemPergunta: string
+  respostaSemChat: (nome: string) => string
+  respostaFalhou: string
+  respostaIncerta: string
+  quadroAntigo: string
+  quadroErro: string
+  skillSemPasta: string
   agenteNaoAtivo: string
 
   // Board / data
@@ -320,6 +330,16 @@ const EN: Catalogo = {
   agenteNaCasaDe: (nome) => `Agent in ${nome}'s workspace`,
   agentesFormatoDesconhecido: 'unknown agents list format',
   botsFormatoDesconhecido: 'unknown bots list format',
+  perguntasFormatoDesconhecido: 'unknown bot items format',
+  perguntasNaoLi: 'Could not read the bots\' pending questions from Orca. Open Orca and try again.',
+  respostaInvalida: (max) => `Write a reply of up to ${max} characters, without control characters.`,
+  respostaSemPergunta: 'This question is no longer pending. Refresh the panel.',
+  respostaSemChat: (nome) => `The chat of ${nome} is not open on this machine, so the reply was not sent.`,
+  respostaFalhou: 'Orca did not accept the reply. Nothing was sent. Try again or answer in the chat.',
+  skillSemPasta: 'The team folder does not exist yet. Create it first, then install the skill.',
+  quadroAntigo: 'Team folder slow or unavailable: showing the last reading.',
+  quadroErro: 'The panel could not read the team data. Will retry.',
+  respostaIncerta: 'Orca took too long to answer. The reply may or may not have arrived: check the chat before sending again.',
   agenteNaoAtivo: 'This agent is no longer active.',
 
   baseNaoAbre: (base) => `Could not open ${base}. Does the folder exist and is its disk or sync drive available?`,
@@ -519,6 +539,16 @@ const PT_BR: Catalogo = {
   agenteNaCasaDe: (nome) => `Agente na casa do ${nome}`,
   agentesFormatoDesconhecido: 'lista de agentes em formato desconhecido',
   botsFormatoDesconhecido: 'lista de bots em formato desconhecido',
+  perguntasFormatoDesconhecido: 'itens do bot em formato desconhecido',
+  perguntasNaoLi: 'Não consegui ler as perguntas pendentes dos bots no Orca. Abra o Orca e tente de novo.',
+  respostaInvalida: (max) => `Escreva uma resposta de até ${max} caracteres, sem caracteres de controle.`,
+  respostaSemPergunta: 'Esta pergunta não está mais pendente. Atualize o painel.',
+  respostaSemChat: (nome) => `O chat de ${nome} não está aberto neste computador; a resposta não foi enviada.`,
+  respostaFalhou: 'O Orca não aceitou a resposta. Nada foi enviado. Tente de novo ou responda no chat.',
+  skillSemPasta: 'A pasta da equipe ainda não existe. Crie a pasta primeiro e depois instale a skill.',
+  quadroAntigo: 'Pasta de equipe lenta ou indisponível: mostrando a última leitura.',
+  quadroErro: 'O painel não conseguiu ler os dados da equipe. Vou tentar de novo.',
+  respostaIncerta: 'O Orca demorou a responder. A resposta pode ou não ter chegado: confira o chat antes de enviar de novo.',
   agenteNaoAtivo: 'Este agente não está mais ativo.',
 
   baseNaoAbre: (base) => `Não consegui abrir ${base}. A pasta existe e está acessível (disco ou nuvem ligados)?`,

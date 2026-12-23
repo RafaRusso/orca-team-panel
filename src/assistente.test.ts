@@ -87,7 +87,7 @@ test('configuração sobrevive: um worker novo lê o arquivo; pasta que sumiu av
     const sumiu = await w2.request('equipe.estado')
     assert.equal(sumiu.configurado, false); assert.ok(sumiu.aviso?.includes('não responde'), sumiu.aviso)
     const q = await w2.request('equipe.quadro')
-    assert.equal(q.ok, false, 'pasta configurada que sumiu: erro claro, nada é criado no lugar'); assert.ok(!(await existe(base)))
+    assert.deepEqual([q.ok, q.aviso?.includes('última leitura')], [true, true], 'pasta configurada que sumiu depois de uma leitura boa: mostra a última leitura com aviso'); assert.ok(!(await existe(base)), 'nada é criado no lugar')
     await w2.deactivate()
   } finally { await rm(raiz, { recursive: true, force: true }) }
 })
@@ -640,5 +640,172 @@ test('regression S3 & #resumo: context menu omits novo-grupo for bots in soOrca 
   } finally {
     dom2.desmonta(); setLocale('pt-BR')
     await w2.deactivate(); await rm(raiz2, { recursive: true, force: true })
+  }
+})
+
+test('Retratos: sem pasta de equipe os botões Novo especialista/Novo grupo aparecem desativados, com dica e atalho para Configurar; com pasta ficam ativos', async () => {
+  const { raiz, w } = await ambiente({}, 'en-US')
+  const dom = await montaPainel(w, 'en-US')
+  try {
+    const clica = async (dataset: Record<string, string>) => { for (const fn of dom.docHandlers.click ?? []) await fn({ target: { closest: (s: string) => s === 'button' ? { dataset, closest: () => null } : null } }) }
+    await clica({ modo: 'retratos' })
+    const html: string = dom.vista.innerHTML
+    assert.ok(html.includes('class="novos-sem-pasta"'), 'bloco de botões desativados presente')
+    assert.equal((html.match(/class="cartao novo" disabled aria-disabled="true"/g) ?? []).length, 2, 'os dois botões existem, desativados')
+    assert.ok(html.includes(DIC.en.novoEspecialista) && html.includes(DIC.en.novoGrupo))
+    assert.ok(html.includes(DIC.en.novoSemPasta) && html.includes('data-configurar'), 'dica curta e atalho para Configurar')
+    assert.ok(!html.includes('data-novo=') && !html.includes('data-novo-grupo='), 'nenhuma ação de criar fica ativa')
+    await clica({ configurar: '' })
+    assert.equal(dom.janelaAs.open, true, 'o atalho abre o Configurar')
+  } finally {
+    dom.desmonta(); setLocale('pt-BR')
+    await w.deactivate(); await rm(raiz, { recursive: true, force: true })
+  }
+  const { raiz: raiz2, base, w: w2 } = await ambiente({}, 'en-US')
+  await w2.request('equipe.config.gravar', { config: config({ idioma: 'en', baseDir: base, assistente: { passo: 7, concluido: true } }) })
+  await w2.request('equipe.pasta.preparar')
+  const dom2 = await montaPainel(w2, 'en-US')
+  try {
+    for (const fn of dom2.docHandlers.click ?? []) await fn({ target: { closest: (s: string) => s === 'button' ? { dataset: { modo: 'retratos' }, closest: () => null } : null } })
+    const html: string = dom2.vista.innerHTML
+    assert.ok(html.includes('data-novo="pessoal"') && html.includes('data-novo-grupo="trabalho"'), 'com pasta, botões ativos por lado')
+    assert.ok(!html.includes('novos-sem-pasta'))
+  } finally {
+    dom2.desmonta(); setLocale('pt-BR')
+    await w2.deactivate(); await rm(raiz2, { recursive: true, force: true })
+  }
+})
+
+test('Configurar: marcar o aviso de trabalho sem registro pede confirmação, cria só dentro da pasta, e a skill é opcional e nunca sobrescreve', async () => {
+  const { raiz, w } = await ambiente({}, 'en-US')
+  const pasta = join(raiz, 'Team nova')
+  const janela = elemento(), antigo = (globalThis as any).document
+  ;(globalThis as any).document = { getElementById: (id: string) => id === 'assistente' ? janela : null }
+  setLocale('en')
+  try {
+    const { assistente } = await import('../panel/assistente.js')
+    const api = { plugin: { request: async (n: string, a?: unknown) => { const r = await (w as any).request(n, a); return n === 'equipe.estado' ? { ...r, sugestao: pasta } : r } } }
+    const as = assistente(api, async () => {})
+    const corpo = janela.querySelector('#as-corpo'), continuar = janela.querySelector('#as-continuar')
+    const passo = () => janela.querySelector('#as-passo').textContent
+    const clica = (d: Record<string, string>) => corpo.handlers.click[0]({ target: botao(d) })
+    const marca = (checked: boolean) => corpo.handlers.change[0]({ target: { dataset: { recurso: 'alarme' }, checked } })
+
+    as.abre(await api.plugin.request('equipe.estado'))
+    for (let i = 0; i < 10 && !corpo.innerHTML.includes('data-recurso="alarme"'); i++) await continuar.onclick()
+    assert.ok(corpo.innerHTML.includes('data-recurso="alarme"') && !/data-recurso="alarme"[^>]*disabled/.test(corpo.innerHTML), 'a opção existe e está ativa mesmo sem pasta')
+    const passoAntes = passo()
+
+    await marca(true)
+    assert.ok(corpo.innerHTML.includes(DIC.en.as.alarmeCria(pasta, false)) || corpo.innerHTML.includes(`I will create this folder: ${pasta}`), corpo.innerHTML.slice(-600))
+    assert.equal(await existe(pasta), false, 'só perguntou: nada criado antes do clique')
+    assert.equal(passo(), passoAntes)
+
+    await clica({ acao: 'alarmeCancelar' })
+    assert.equal(await existe(pasta), false, 'cancelar não cria nada')
+    assert.ok(!corpo.innerHTML.includes('data-alarme='), 'bloco some ao cancelar')
+
+    await marca(true); await clica({ acao: 'alarmeCriar' })
+    for (const f of ['equipe.md', 'personas', 'memoria', 'diario']) assert.ok(await existe(join(pasta, 'geral', f)), 'geral/' + f)
+    assert.ok(corpo.innerHTML.includes('data-alarme="skill"') && corpo.innerHTML.includes(`${pasta.replace(/\\/g, '/')}/skills/memoria-viva/SKILL.md`), 'oferece a skill mostrando o caminho')
+    assert.equal(await existe(join(pasta, 'skills')), false, 'a skill ainda não foi gravada')
+    assert.ok(passo().startsWith('Step') && corpo.innerHTML.includes('data-recurso="alarme"'), 'continua na tela de status')
+
+    await clica({ acao: 'skillNao' })
+    assert.equal(await existe(join(pasta, 'skills')), false, 'sem skill: nada gravado')
+    assert.ok(corpo.innerHTML.includes(DIC.en.as.skillSem))
+    assert.ok((await w.request('equipe.estado')).config.baseDir, 'configuração guardou a pasta')
+
+    // Segunda vez: instala a skill; terceira: não sobrescreve.
+    await marca(false); await marca(true)
+    assert.ok(corpo.innerHTML.includes('data-alarme="skill"'), 'pasta já existente com equipe: vai direto à pergunta da skill')
+    await clica({ acao: 'skillInstalar' })
+    const arq = join(pasta, 'skills', 'memoria-viva', 'SKILL.md')
+    assert.ok((await readFile(arq, 'utf8')).includes('# Work log'), 'skill gravada em EN')
+    assert.ok(corpo.innerHTML.includes('Skill saved at:'))
+    await writeFile(arq, 'minha versão')
+    await marca(false); await marca(true); await clica({ acao: 'skillInstalar' })
+    assert.equal(await readFile(arq, 'utf8'), 'minha versão', 'nunca sobrescreve')
+    assert.ok(corpo.innerHTML.includes('already exists'))
+  } finally {
+    ;(globalThis as any).document = antigo
+    setLocale('pt-BR')
+    await w.deactivate(); await rm(raiz, { recursive: true, force: true })
+  }
+})
+
+test('Configurar: pasta inválida ou de sistema ao marcar o aviso mostra o motivo e não cria nada', async () => {
+  const { raiz, w } = await ambiente({}, 'pt-BR')
+  const janela = elemento(), antigo = (globalThis as any).document
+  ;(globalThis as any).document = { getElementById: (id: string) => id === 'assistente' ? janela : null }
+  setLocale('pt-BR')
+  try {
+    const { assistente } = await import('../panel/assistente.js')
+    const sistema = process.platform === 'win32' ? 'C:/Windows/Equipe' : '/etc/equipe'
+    const api = { plugin: { request: async (n: string, a?: unknown) => { const r = await (w as any).request(n, a); return n === 'equipe.estado' ? { ...r, sugestao: sistema } : r } } }
+    const as = assistente(api, async () => {})
+    const corpo = janela.querySelector('#as-corpo'), continuar = janela.querySelector('#as-continuar')
+    as.abre(await api.plugin.request('equipe.estado'))
+    for (let i = 0; i < 10 && !corpo.innerHTML.includes('data-recurso="alarme"'); i++) await continuar.onclick()
+    await corpo.handlers.change[0]({ target: { dataset: { recurso: 'alarme' }, checked: true } })
+    assert.ok(corpo.innerHTML.includes('role="alert"') && !corpo.innerHTML.includes('data-acao="alarmeCriar"'), 'erro claro, sem botão de criar')
+    assert.equal(await existe(sistema), false)
+  } finally {
+    ;(globalThis as any).document = antigo
+    await w.deactivate(); await rm(raiz, { recursive: true, force: true })
+  }
+})
+
+test('Configurar: se a pasta não puder ser criada, a configuração em disco não muda (atômico) e o erro fica visível', async () => {
+  const { raiz, cfg, w } = await ambiente({}, 'en-US')
+  const pasta = join(raiz, 'Team ruim')
+  await mkdir(pasta, { recursive: true }); await writeFile(join(pasta, 'geral'), 'sou um arquivo no lugar da pasta do lado')
+  const janela = elemento(), antigo = (globalThis as any).document
+  ;(globalThis as any).document = { getElementById: (id: string) => id === 'assistente' ? janela : null }
+  setLocale('en')
+  try {
+    const { assistente } = await import('../panel/assistente.js')
+    const api = { plugin: { request: async (n: string, a?: unknown) => { const r = await (w as any).request(n, a); return n === 'equipe.estado' ? { ...r, sugestao: pasta } : r } } }
+    const as = assistente(api, async () => {})
+    const corpo = janela.querySelector('#as-corpo'), continuar = janela.querySelector('#as-continuar')
+    as.abre(await api.plugin.request('equipe.estado'))
+    for (let i = 0; i < 10 && !corpo.innerHTML.includes('data-recurso="alarme"'); i++) await continuar.onclick()
+    await corpo.handlers.change[0]({ target: { dataset: { recurso: 'alarme' }, checked: true } })
+    assert.ok(corpo.innerHTML.includes('data-acao="alarmeCriar"'))
+    await corpo.handlers.click[0]({ target: botao({ acao: 'alarmeCriar' }) })
+    assert.equal(await existe(cfg), false, 'a configuração nunca foi gravada')
+    assert.equal((await w.request('equipe.estado')).config.baseDir, '', 'em memória também não mudou')
+    assert.ok(corpo.innerHTML.includes('role="alert"') && corpo.innerHTML.includes('data-acao="alarmeCriar"') && !corpo.innerHTML.includes('data-alarme="skill"'), 'erro visível e nenhuma oferta de skill')
+    assert.equal(await readFile(join(pasta, 'geral'), 'utf8'), 'sou um arquivo no lugar da pasta do lado', 'nada sobrescrito')
+    assert.equal(await existe(join(pasta, 'skills')), false)
+  } finally {
+    ;(globalThis as any).document = antigo
+    setLocale('pt-BR')
+    await w.deactivate(); await rm(raiz, { recursive: true, force: true })
+  }
+})
+
+test('Configurar: em pasta de equipe já existente a configuração é gravada antes de oferecer a skill', async () => {
+  const { raiz, cfg, w } = await ambiente({}, 'en-US')
+  const pasta = join(raiz, 'Team pronta')
+  await mkdir(join(pasta, 'geral'), { recursive: true }); await writeFile(join(pasta, 'geral', 'equipe.md'), '# Team\n')
+  const janela = elemento(), antigo = (globalThis as any).document
+  ;(globalThis as any).document = { getElementById: (id: string) => id === 'assistente' ? janela : null }
+  setLocale('en')
+  try {
+    const { assistente } = await import('../panel/assistente.js')
+    const api = { plugin: { request: async (n: string, a?: unknown) => { const r = await (w as any).request(n, a); return n === 'equipe.estado' ? { ...r, sugestao: pasta } : r } } }
+    const as = assistente(api, async () => {})
+    const corpo = janela.querySelector('#as-corpo'), continuar = janela.querySelector('#as-continuar')
+    as.abre(await api.plugin.request('equipe.estado'))
+    for (let i = 0; i < 10 && !corpo.innerHTML.includes('data-recurso="alarme"'); i++) await continuar.onclick()
+    await corpo.handlers.change[0]({ target: { dataset: { recurso: 'alarme' }, checked: true } })
+    assert.ok(corpo.innerHTML.includes('data-alarme="skill"'))
+    assert.equal((await lerConfigDoDisco(cfg)).config.baseDir, pasta, 'configuração já está no disco')
+    assert.equal(await existe(join(pasta, 'skills')), false, 'e a skill ainda não foi gravada')
+  } finally {
+    ;(globalThis as any).document = antigo
+    setLocale('pt-BR')
+    await w.deactivate(); await rm(raiz, { recursive: true, force: true })
   }
 })
