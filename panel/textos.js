@@ -98,6 +98,8 @@ export const DIC = {
     naoLiConversa: 'Could not read the conversation. Will retry.',
     // Direct replies to bot questions
     mostrandoUltima: 'Showing the last reading.',
+    edLado: 'Side',
+    edLadoDica: 'Only changes where this panel shows the bot. Orca\'s own bot settings are not touched.',
     novoSemPasta: 'Set up a team folder to create specialists and groups.',
     perguntasBot: (n) => `Bot questions (${n})`,
     marcaPergunta: 'Pending question',
@@ -355,6 +357,8 @@ export const DIC = {
     naoLiConversa: 'Não consegui ler a conversa. Vou tentar de novo.',
     // Respostas diretas às perguntas dos bots
     mostrandoUltima: 'Mostrando a última leitura.',
+    edLado: 'Lado',
+    edLadoDica: 'Só muda onde este painel mostra o bot. As configurações do bot no próprio Orca não são alteradas.',
     novoSemPasta: 'Configure uma pasta de equipe para criar especialistas e grupos.',
     perguntasBot: (n) => `Perguntas dos bots (${n})`,
     marcaPergunta: 'Pergunta pendente',

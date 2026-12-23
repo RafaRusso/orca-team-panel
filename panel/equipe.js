@@ -446,7 +446,7 @@ const editor = edicao(api, nomeLado, async (id, l) => {
   ultimoHtml = ''
   await atualiza(true)
   if (id && tela.nome === 'membro') await abreMembro(id, l)
-})
+}, () => [...(dados?.lados ?? []).map((l) => ({ id: l.id, nome: nomeLadoVisivel(l) })), { id: 'sem', nome: T.semLado }])
 const menu = document.getElementById('menu')
 let alvoMenu = null
 const nomesGrupos = (l) => [...new Set([...(dados?.grupos?.[l] ?? []), ...(dados?.membros ?? []).filter((m) => m.lado === l && m.grupo).map((m) => m.grupo)])]

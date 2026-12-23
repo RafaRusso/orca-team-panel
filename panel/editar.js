@@ -3,17 +3,19 @@ import { lerFoto } from './cadastro.js'
 import { T } from './textos.js'
 
 /** `nomeDoLado(id)` returns the display name of a side; `atualizar(id, lado)` reloads the board. */
-export function edicao(api, nomeDoLado, atualizar) {
+export function edicao(api, nomeDoLado, atualizar, listaLados = () => []) {
   const janela = document.getElementById('edicao'), form = janela.querySelector('form'), campos = form.elements
   const titulo = janela.querySelector('#ed-titulo'), aviso = janela.querySelector('#ed-aviso'), erro = janela.querySelector('[role=alert]')
   const arquivo = janela.querySelector('[type=file]'), foto = janela.querySelector('img'), remover = janela.querySelector('#ed-remover')
   const salvar = janela.querySelector('#ed-salvar'), cancelar = janela.querySelector('#ed-cancelar'), grupos = janela.querySelector('#ed-grupos')
   const so = [...janela.querySelectorAll('[data-so]')], rotuloNome = janela.querySelector('#ed-l-nome')
   const rotuloNomeTxt = () => janela.querySelector('#ed-l-nome-txt') ?? rotuloNome.firstChild
+  const rotuloLado = janela.querySelector('#ed-l-lado')
   const escondeSeGrupo = [janela.querySelector('#ed-l-emoji'), janela.querySelector('#ed-l-foto'), janela.querySelector('.cartao'), remover]
   // alvo: { tipo: 'membro' | 'grupo' | 'novo-grupo', m?, lado, de? }. nova: undefined (unchanged), string (new photo) or null (remove current).
   let alvo = null, original = {}, nova, leitura = 0, enviando = false, temFotoPropria = false, fotoAtual = null
 
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
   function previa() {
     if (alvo?.tipo !== 'membro') return
     const mostra = typeof nova === 'string' ? nova : nova === null ? null : fotoAtual
@@ -52,7 +54,7 @@ export function edicao(api, nomeDoLado, atualizar) {
   salvar.onclick = async () => {
     if (enviando || salvar.disabled || !alvo) return
     const v = (n) => campos[n].value.trim()
-    let pedido, rota = 'equipe.editar'
+    let pedido, rota = 'equipe.editar', ladoNovo = ''
     if (alvo.tipo === 'membro') {
       const { m } = alvo
       pedido = { lado: m.lado, id: m.id }
@@ -68,7 +70,8 @@ export function edicao(api, nomeDoLado, atualizar) {
       }
       if (typeof nova === 'string') pedido.imagem = nova
       else if (nova === null) pedido.removerImagem = true
-      if (Object.keys(pedido).length === 2) { janela.close(); return }
+      if (m.bot && campos.lado.value && campos.lado.value !== m.lado) ladoNovo = campos.lado.value
+      if (Object.keys(pedido).length === 2 && !ladoNovo) { janela.close(); return }
     } else {
       if (!v('nome')) { erro.textContent = T.edNomeGrupoObrigatorio; campos.nome.focus(); return }
       rota = 'equipe.grupo'
@@ -78,9 +81,14 @@ export function edicao(api, nomeDoLado, atualizar) {
     enviando = janela.querySelector('fieldset').disabled = salvar.disabled = cancelar.disabled = true
     erro.textContent = T.edSalvando
     try {
-      const r = await api.plugin.request(rota, pedido)
+      // Display overrides are saved under the current side first; the side change then carries them along.
+      const r = Object.keys(pedido).length === 2 && ladoNovo ? { ok: true } : await api.plugin.request(rota, pedido)
       if (!r.ok) { erro.textContent = r.erro || T.edNaoSalvou; erro.scrollIntoView?.({ block: 'nearest' }); return }
-      const m = alvo.m, lado = alvo.lado
+      if (ladoNovo) {
+        const l = await api.plugin.request('equipe.bot.lado', { id: alvo.m.id, lado: ladoNovo })
+        if (!l.ok) { erro.textContent = l.erro || T.edNaoSalvou; return }
+      }
+      const m = alvo.m, lado = ladoNovo || alvo.lado
       erro.textContent = ''
       janela.close()
       await atualizar(m?.id, lado)
@@ -102,6 +110,8 @@ export function edicao(api, nomeDoLado, atualizar) {
     rotuloNomeTxt().textContent = T.edNomeExibicao
     for (const e of escondeSeGrupo) e.hidden = false
     for (const e of so) e.hidden = !!m.bot
+    rotuloLado.hidden = !m.bot
+    if (m.bot) { campos.lado.innerHTML = listaLados().map((l) => `<option value="${esc(l.id)}">${esc(l.nome)}</option>`).join(''); campos.lado.value = m.lado }
     aviso.textContent = m.bot ? T.edAvisoBot : T.edAvisoEspecialista
     grupos.innerHTML = (listaGrupos ?? []).map((g) => `<option value="${String(g).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)}">`).join('')
     for (const n of ['nome', 'emoji', 'funcao', 'quando', 'grupo']) campos[n].value = original[n]
@@ -114,7 +124,7 @@ export function edicao(api, nomeDoLado, atualizar) {
     original = { nome: de ?? '' }
     titulo.textContent = de ? T.edTituloRenomearGrupo(de) : T.edTituloNovoGrupo(nomeDoLado(lado))
     rotuloNomeTxt().textContent = T.edNomeGrupo
-    for (const e of [...escondeSeGrupo, ...so]) e.hidden = true
+    for (const e of [...escondeSeGrupo, ...so, rotuloLado]) e.hidden = true
     aviso.textContent = de ? T.edAvisoRenomearGrupo : T.edAvisoNovoGrupo
     campos.nome.value = original.nome; campos.nome.placeholder = ''
     mostra('nome')

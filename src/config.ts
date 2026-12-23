@@ -66,7 +66,7 @@ export function limpaConfig(bruto: unknown, platform: NodeJS.Platform = process.
   }
   if (!lados.length) lados.push({ id: LADO_UNICO.id, nome: cat.padraoGrupo, emoji: LADO_UNICO.emoji, pistas: [...LADO_UNICO.pistas] })
   const bots: Record<string, string> = Object.create(null)
-  if (b.bots && typeof b.bots === 'object') for (const [k, v] of Object.entries(b.bots)) if (ID.test(k) && typeof v === 'string' && lados.some((x) => x.id === v)) bots[k] = v
+  if (b.bots && typeof b.bots === 'object') for (const [k, v] of Object.entries(b.bots)) if (ID.test(k) && typeof v === 'string' && (v === SEM_LADO || lados.some((x) => x.id === v))) bots[k] = v
   const p = (b.padroes && typeof b.padroes === 'object' ? b.padroes : {}) as Record<string, unknown>
   const r = (b.recursos && typeof b.recursos === 'object' ? b.recursos : {}) as Record<string, unknown>
   const a = (b.assistente && typeof b.assistente === 'object' ? b.assistente : {}) as Record<string, unknown>

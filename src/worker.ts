@@ -16,6 +16,7 @@ import { definirIdeLocale, normalizaTagLocale, t } from './i18n'
 import { fotoInfo, fotoPedaco } from './imagens'
 import { lePerguntas, responder } from './perguntas'
 import { encolheQuadro } from './limites'
+import { mudarLadoDoBot } from './ladobot'
 import { instalarSkill } from './skill'
 import { TEMPOS } from './padroes'
 import type { BotInfo, Locale, PerguntaBot, Quadro } from './protocol'
@@ -187,6 +188,12 @@ export function iniciar(orca: OrcaWorkerApi, baseFixa?: string, dep: Partial<Dep
     if (dinamico) base = c.baseDir
     limpaCache(); botsAte = 0
     return { ok: true, estado: await estadoGeral(true) }
+  })
+  trata('equipe.bot.lado', async (x?: { id?: unknown; lado?: unknown }) => {
+    await bots()
+    const r = await mudarLadoDoBot(x ?? {})
+    if (r.ok) { configExiste = true; limpaCache(); botsAte = 0 }
+    return r
   })
   trata('equipe.skill.instalar', (x?: { caminho?: unknown }) => instalarSkill(x?.caminho, localeAtual()))
   trata('equipe.pasta.validar', ({ caminho }) => validarPasta(caminho))

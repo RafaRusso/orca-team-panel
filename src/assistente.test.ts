@@ -809,3 +809,128 @@ test('Configurar: em pasta de equipe já existente a configuração é gravada a
     await w.deactivate(); await rm(raiz, { recursive: true, force: true })
   }
 })
+
+test('bots em lados: o seletor existe com um lado só, inclui "Sem lado", salva em config.bots e vale na hora (Fluxo e Retratos)', async () => {
+  const { raiz, cfg, w } = await ambiente({}, 'en-US')
+  const janela = elemento(), antigo = (globalThis as any).document
+  ;(globalThis as any).document = { getElementById: (id: string) => id === 'assistente' ? janela : null }
+  setLocale('en')
+  try {
+    const { assistente } = await import('../panel/assistente.js')
+    const api = { plugin: { request: (n: string, a?: unknown) => (w as any).request(n, a) } }
+    const as = assistente(api, async () => {})
+    const corpo = janela.querySelector('#as-corpo'), continuar = janela.querySelector('#as-continuar')
+    as.abre(await w.request('equipe.estado'))
+    for (let i = 0; i < 10 && !corpo.innerHTML.includes('data-bot="ana-bot"'); i++) await continuar.onclick()
+    const html: string = corpo.innerHTML
+    for (const id of ['ana-bot', 'beto-bot', 'cris-bot']) assert.ok(html.includes(`data-bot="${id}"`), 'seletor para ' + id + ' mesmo com um lado só (modo só-Orca)')
+    assert.ok(html.includes('<option value="sem"') && html.includes('>No side</option>') && html.includes('<option value="geral"'), 'opções: Sem lado e o lado')
+    const muda = (id: string, value: string) => corpo.handlers.change[0]({ target: { dataset: { bot: id }, value } })
+    await muda('beto-bot', 'sem')
+    for (let i = 0; i < 10 && !janela.querySelector('#as-continuar').textContent.startsWith('Finish'); i++) await continuar.onclick()
+    await continuar.onclick()
+    assert.deepEqual({ ...(await lerConfigDoDisco(cfg)).config.bots }, { 'ana-bot': 'geral', 'cris-bot': 'geral', 'beto-bot': 'sem' }, 'Sem lado fica salvo de forma explícita')
+    const q = await w.request('equipe.atualizar')
+    assert.deepEqual(q.membros.filter((m: any) => m.bot).map((m: any) => [m.id, m.lado]).sort(), [['ana-bot', 'geral'], ['beto-bot', 'sem'], ['cris-bot', 'geral']])
+  } finally {
+    ;(globalThis as any).document = antigo
+    setLocale('pt-BR')
+    await w.deactivate(); await rm(raiz, { recursive: true, force: true })
+  }
+})
+
+test('bots em lados: lados recém-criados aparecem no seletor e o bot muda de lado no painel', async () => {
+  const { raiz, cfg, w } = await ambiente({}, 'en-US')
+  const janela = elemento(), antigo = (globalThis as any).document
+  ;(globalThis as any).document = { getElementById: (id: string) => id === 'assistente' ? janela : null }
+  setLocale('en')
+  try {
+    const { assistente } = await import('../panel/assistente.js')
+    const api = { plugin: { request: (n: string, a?: unknown) => (w as any).request(n, a) } }
+    const as = assistente(api, async () => {})
+    const corpo = janela.querySelector('#as-corpo'), continuar = janela.querySelector('#as-continuar')
+    as.abre(await w.request('equipe.estado'))
+    await continuar.onclick() // → sides step
+    await corpo.handlers.click[0]({ target: botao({ preset: 'exemplo' }) })
+    await continuar.onclick() // → bots step (lados ainda não gravados)
+    assert.ok(corpo.innerHTML.includes('data-bot="ana-bot"'))
+    const lados = [...corpo.innerHTML.matchAll(/<option value="([a-z0-9-]+)"/g)].map((m) => m[1])
+    assert.ok(lados.includes('sem') && lados.filter((x) => x !== 'sem').length >= 2, 'os lados novos aparecem: ' + lados.join(','))
+    const novo = lados.find((x) => x !== 'sem')!
+    await corpo.handlers.change[0]({ target: { dataset: { bot: 'cris-bot' }, value: novo } })
+    for (let i = 0; i < 10 && !janela.querySelector('#as-continuar').textContent.startsWith('Finish'); i++) await continuar.onclick()
+    await continuar.onclick()
+    assert.equal((await lerConfigDoDisco(cfg)).config.bots['cris-bot'], novo)
+    const q = await w.request('equipe.atualizar')
+    assert.equal(q.membros.find((m: any) => m.id === 'cris-bot').lado, novo)
+  } finally {
+    ;(globalThis as any).document = antigo
+    setLocale('pt-BR')
+    await w.deactivate(); await rm(raiz, { recursive: true, force: true })
+  }
+})
+
+test('bots em lados: equipe.bot.lado muda o lado na hora, leva os ajustes do cartão, aceita "sem", recusa o inválido e não toca no bot do Orca', async () => {
+  const { raiz, cfg, w } = await ambiente({}, 'pt-BR')
+  try {
+    await w.request('equipe.config.gravar', { config: config({ assistente: { passo: 7, concluido: true } }) })
+    await w.request('equipe.quadro')
+    const lado = async (id: string) => (await w.request('equipe.atualizar')).membros.find((m: any) => m.id === id)
+    assert.equal((await lado('ana-bot')).lado, 'pessoal', 'inferido pela especialidade')
+    assert.equal((await w.request('equipe.editar', { lado: 'pessoal', id: 'ana-bot', nome: 'Aninha' })).ok, true)
+    assert.deepEqual(await w.request('equipe.bot.lado', { id: 'ana-bot', lado: 'trabalho' }), { ok: true })
+    const m = await lado('ana-bot')
+    assert.deepEqual([m.lado, m.nome], ['trabalho', 'Aninha'], 'mudou na hora e manteve o nome de exibição')
+    assert.equal((await lerConfigDoDisco(cfg)).config.bots['ana-bot'], 'trabalho')
+    assert.equal((await lado('ana-bot')).lado, 'trabalho', 'a releitura dos bots respeita a escolha')
+    assert.deepEqual(await w.request('equipe.bot.lado', { id: 'ana-bot', lado: 'sem' }), { ok: true })
+    assert.equal((await lado('ana-bot')).lado, 'sem', '"Sem lado" explícito vale mesmo com lados configurados')
+    for (const ruim of [{ id: 'ninguem', lado: 'trabalho' }, { id: 'ana-bot', lado: 'nao-existe' }, { id: 'constructor', lado: 'sem' }, { id: 'ana-bot' }, {}]) {
+      const r = await w.request('equipe.bot.lado', ruim as any); assert.equal(r.ok, false, JSON.stringify(ruim)); assert.ok(r.erro)
+    }
+    assert.equal((await lerConfigDoDisco(cfg)).config.bots['ana-bot'], 'sem', 'recusas não mexem na configuração')
+    assert.equal(await existe(join(raiz, 'bots', 'ana-bot')), false, 'nada é escrito nos arquivos do bot no Orca')
+  } finally { await w.deactivate(); await rm(raiz, { recursive: true, force: true }) }
+})
+
+test('Editar do bot: o seletor de lado só aparece para bot, lista os lados e "Sem lado", e salva só config.bots', async () => {
+  const { raiz, w } = await ambiente({}, 'en-US')
+  const janela = elemento(), antigo = (globalThis as any).document
+  const campos: Record<string, any> = Object.fromEntries(['nome', 'emoji', 'funcao', 'quando', 'grupo', 'lado'].map((n) => [n, { value: '', placeholder: '', innerHTML: '', focus() {} }]))
+  const form = janela.querySelector('form'); form.elements = campos; form.reset = () => {}
+  janela.querySelector('fieldset').disabled = false; janela.querySelector('img').removeAttribute = () => {}
+  ;(globalThis as any).document = { getElementById: (id: string) => id === 'edicao' ? janela : null, querySelector: () => null }
+  setLocale('en')
+  try {
+    const { edicao } = await import('../panel/editar.js')
+    const pedidos: [string, any][] = []
+    const api = { plugin: { request: async (n: string, a: any) => { pedidos.push([n, a]); return { ok: true } } } }
+    const atualizados: unknown[][] = []
+    const ed = edicao(api, (l: string) => l, async (...a: unknown[]) => { atualizados.push(a) }, () => [{ id: 'pessoal', nome: 'Personal' }, { id: 'trabalho', nome: 'Work <b>' }, { id: 'sem', nome: 'No side' }])
+    const salvar = janela.querySelector('#ed-salvar'), rotulo = janela.querySelector('#ed-l-lado')
+    const bot = { id: 'ana-bot', nome: 'Ana Bot', lado: 'pessoal', bot: true }
+    ed.abreMembro(bot, [])
+    assert.equal(rotulo.hidden, false, 'bot: o seletor aparece')
+    assert.ok(campos.lado.innerHTML.includes('value="trabalho"') && campos.lado.innerHTML.includes('value="sem"') && campos.lado.innerHTML.includes('Work &#60;b&#62;'), campos.lado.innerHTML)
+    assert.equal(campos.lado.value, 'pessoal', 'começa no lado atual')
+    await salvar.onclick()
+    assert.deepEqual(pedidos, [], 'sem mudanças: nada é enviado')
+    ed.abreMembro(bot, []); campos.lado.value = 'trabalho'
+    await salvar.onclick()
+    assert.deepEqual(pedidos, [['equipe.bot.lado', { id: 'ana-bot', lado: 'trabalho' }]], 'só muda o lado, sem equipe.editar')
+    assert.deepEqual(atualizados.at(-1), ['ana-bot', 'trabalho'], 'o painel relê o quadro no lado novo')
+    pedidos.length = 0
+    ed.abreMembro(bot, []); campos.nome.value = 'Aninha'; campos.lado.value = 'sem'
+    await salvar.onclick()
+    assert.deepEqual(pedidos.map(([n]) => n), ['equipe.editar', 'equipe.bot.lado'], 'ajustes primeiro (lado atual), depois a mudança de lado')
+    assert.deepEqual(pedidos[1][1], { id: 'ana-bot', lado: 'sem' })
+    ed.abreMembro({ id: 'dani', nome: 'Dani', lado: 'pessoal', bot: false }, [])
+    assert.equal(rotulo.hidden, true, 'especialista: sem seletor de lado')
+    ed.abreGrupo('pessoal')
+    assert.equal(rotulo.hidden, true, 'grupo: sem seletor de lado')
+  } finally {
+    ;(globalThis as any).document = antigo
+    setLocale('pt-BR')
+    await w.deactivate(); await rm(raiz, { recursive: true, force: true })
+  }
+})

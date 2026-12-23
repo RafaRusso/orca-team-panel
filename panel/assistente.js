@@ -68,7 +68,7 @@ export function assistente(api, aoFechar, aoMudarIdioma) {
     usuario: st.usuario.trim() || T.vocePadrao,
     baseDir: st.modo === 'pasta' ? st.baseDir.trim() : '',
     lados: st.lados.map((l) => ({ id: l.id, nome: l.nome.trim(), emoji: l.emoji.trim(), pistas: [l.id.toUpperCase()] })),
-    bots: Object.fromEntries(Object.entries(st.botsLado).filter(([, v]) => st.lados.some((l) => l.id === v))),
+    bots: Object.fromEntries(Object.entries(st.botsLado).filter(([, v]) => v === 'sem' || st.lados.some((l) => l.id === v))),
     padroes: { ...st.configAtual.padroes, grupo: st.grupoPadrao },
     recursos: st.recursos,
     assistente: { passo, concluido },
@@ -83,6 +83,8 @@ export function assistente(api, aoFechar, aoMudarIdioma) {
     return r.estado
   }
 
+  /** Side shown for a bot in the selector: its choice, else the one Orca-side detection found; unknown sides count as "No side". */
+  const ladoDoBot = (b) => { const v = st.botsLado[b.id] ?? b.lado; return v !== 'sem' && st.lados.some((l) => l.id === v) ? v : 'sem' }
   const TELA = {
     boasVindas: () => `<p>${t(A.boasVindasTexto)}</p>
       <label>${t(A.idiomaRotulo)}
@@ -111,7 +113,7 @@ export function assistente(api, aoFechar, aoMudarIdioma) {
       ${st.preset === 'custom' && st.lados.length < 8 ? `<button type="button" data-acao="mais">${t(A.ladoMais)}</button>` : ''}`,
     bots: () => `<h3>${t(A.botsTitulo)}</h3>
       ${st.botsErro ? `<p class="aviso">${t(st.botsErro)}</p>` : st.bots.length ? `<ul class="lista-bots">${st.bots.map((b) => `<li><b>${t(b.nome)}</b> <span class="detalhe">${t(A.botsAgente)}: ${t(b.agente)}${b.funcao ? ' · ' + t(b.funcao) : ''}</span>
-        ${st.lados.length > 1 ? `<label>${t(A.botsLado)} <select data-bot="${t(b.id)}"><option value="">${t(T.semLado)}</option>${st.lados.map((l) => `<option value="${t(l.id)}" ${(st.botsLado[b.id] ?? b.lado) === l.id ? 'selected' : ''}>${t(l.nome)}</option>`).join('')}</select></label>` : ''}</li>`).join('')}</ul>` : `<p class="detalhe">${t(A.botsNenhum)}</p>`}
+        <label>${t(A.botsLado)} <select data-bot="${t(b.id)}"><option value="sem" ${ladoDoBot(b) === 'sem' ? 'selected' : ''}>${t(T.semLado)}</option>${st.lados.map((l) => `<option value="${t(l.id)}" ${ladoDoBot(b) === l.id ? 'selected' : ''}>${t(l.nome)}</option>`).join('')}</select></label></li>`).join('')}</ul>` : `<p class="detalhe">${t(A.botsNenhum)}</p>`}
       <button type="button" data-acao="botsLer">${t(A.botsLer)}</button>`,
     especialista: () => `<h3>${t(A.espTitulo)}</h3><p class="detalhe">${t(A.espAjuda)}</p>
       <div class="chips">${A.espExemplos.map(([n], i) => `<button type="button" data-exemplo="${i}">${t(n)}</button>`).join('')}</div>
@@ -252,7 +254,7 @@ export function assistente(api, aoFechar, aoMudarIdioma) {
     const c = e.target
     if (c.dataset.campo === 'idioma') { st.idioma = c.value; aplicaPreviewIdioma(st.idioma) }
     else if (c.name === 'modo') { st.modo = c.value; if (st.modo === 'pasta' && !st.baseDir) st.baseDir = st.sugestao; desenha() }
-    else if (c.dataset.bot) { if (c.value) st.botsLado[c.dataset.bot] = c.value; else delete st.botsLado[c.dataset.bot] }
+    else if (c.dataset.bot) st.botsLado[c.dataset.bot] = c.value
     else if (c.dataset.recurso === 'alarme') { if (c.checked) await iniciaAlarme(); else { st.recursos.alarme = false; st.alarme = null; desenha() } }
     else if (c.dataset.recurso) st.recursos[c.dataset.recurso] = c.checked
   })

@@ -72,15 +72,15 @@ Specialists are 100% opt-in and are only created when you explicitly create one.
 - **Desktop notifications:** optional (toggle in **Configure**).
 - **Network:** none (no network capability requested).
 
-## Updating from 1.0.0 (permissions)
+## Updating from 1.0.0 (permissions: no new approval)
 
-Version 1.1.0 adds no manifest capability and still requests no network access: the capabilities stay `notifications:show`, `storage:own`, `workspace:read`, and `workspace:write`. What changes is the plugin's code (its content hash), so Orca asks you to approve the update again (`orca plugin update <plugin-key>`, then the `--approve <code>` command it prints). As a `trusted-worker`, the plugin already ran with your user account's access; the new behavior is one extra Orca CLI call, `agent send`, run only after your click.
+Version 1.1.0 adds no manifest capability and still requests no network access: the capabilities stay `notifications:show`, `storage:own`, `workspace:read`, and `workspace:write`. The plugin's code changes, but since the capabilities are the same, Orca keeps your existing approval when you run `orca plugin update <plugin-key>`: there is nothing new to approve. As a `trusted-worker`, the plugin already ran with your user account's access; the new behavior is one extra Orca CLI call, `agent send`, run only after your click.
 
 ## Troubleshooting
 
 - **"Could not reach Orca":** make sure Orca is open and its CLI (`orca` / `orca-ide` or `ORCA_CLI_COMMAND`) is accessible, then click **Refresh**.
 - **Bot questions do not appear:** they come from items in **Needs you** (`orca bot item list`). Click **Refresh**; if Orca is closed or too old to have `bot item`, the panel shows a note until a later read succeeds.
-- **Bot shown under "No side":** open **Configure → Bots** and assign its side manually.
+- **Bot shown under "No side":** open **Configure → Bots** and pick its side (the selector is there for every bot, even with a single side), or right-click the bot → **Edit → Side**. Both only change this panel, never Orca's bot settings.
 - **"Team folder does not respond":** the configured folder was moved or its disk/sync drive is unavailable. The panel continues showing your Orca bots until it returns.
 - **Large bot avatar takes a moment to appear:** the Orca bridge caps single messages around 60 KB, so larger avatars are transferred in chunks and resized in the panel.
 
