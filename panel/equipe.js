@@ -5,6 +5,7 @@ import { agrupa, papel } from './grupos.js'
 import { assistente } from './assistente.js'
 import { fotoGrande } from './fotos.js'
 import { PADROES } from './padroes.js'
+import { alterna, compoe, MAX_RESPOSTA, telaResposta } from './resposta.js'
 import { detectaLocale, getLocale, resolveLocale, setLocale, T } from './textos.js'
 const api = window.orca
 const vista = document.getElementById('vista')
@@ -15,6 +16,17 @@ const t = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)
 const corDe = (id) => { const i = (dados?.membros ?? []).filter((m) => m.bot).findIndex((m) => m.id === id); return i < 0 ? '' : 'c' + (i % PADROES.cores) }
 
 let lado = 'tudo', modo = 'fluxo', dados = null, tela = { nome: 'equipe' }, ultimoHtml = '', falha = ''
+/** Pending bot questions read from Orca ("Needs you" items), reply error shown only after a manual refresh, and items already answered here. */
+let perguntas = [], perguntasErro = '', lendoPerguntas = false
+const respondidas = new Set()
+const perguntaDoBot = (id) => perguntas.find((p) => p.botId === id)
+/** Indicator on a bot's card: a pending question, or one already answered while the item still waits for the bot. */
+function marcaDe(m) {
+  const ps = m.bot ? perguntas.filter((p) => p.botId === m.id) : []
+  if (!ps.length) return ''
+  const resp = ps.every((p) => respondidas.has(p.item)), txt = t(resp ? T.respondidaMarca : T.marcaPergunta)
+  return `<span class="marca-pergunta${resp ? ' respondida' : ''}" role="img" aria-label="${txt}" title="${txt}">?</span>`
+}
 const fotos = Object.create(null), chaves = Object.create(null)
 try { lado = localStorage.getItem('lado') || 'tudo'; modo = localStorage.getItem('modo') || 'fluxo' } catch { /* no storage: start on All */ }
 
@@ -65,7 +77,7 @@ function traduzSituacao(s) {
   return base
 }
 
-function cartao(m) {
+function cartaoBase(m) {
   const vivo = m.ativos.find((x) => !x.parado) ?? m.ativos[0]
   const pergunta = m.fluxo.find((x) => x.pergunta)
   const sit = situacao(m)
@@ -82,6 +94,19 @@ function cartao(m) {
   return `<button type="button" class="cartao ativo${esperando || vivo.parado ? ' esquecido' : ''}" ${chave}>${retrato(m)}<div><b>${nome}</b>${tag}<span class="estado">${texto} · ${t(agenteDe(m, vivo))}</span><span class="tarefa">${t(vivo.projeto)}: ${t(vivo.titulo)}</span><span>${t(T.desde(hora(vivo.inicio)))}${t(mais)}${noPc(vivo)}</span></div></button>`
 }
 
+/** Section listing the bots' pending questions; empty (and invisible) when none are pending. */
+function blocoPerguntas() {
+  const visiveis = perguntas.filter((p) => { const m = dados.membros.find((x) => x.bot && x.id === p.botId); return lado === 'tudo' || (m && m.lado === lado) })
+  let h = ''
+  if (visiveis.length) h += `<section class="perguntas-bot"><h2>${t(T.perguntasBot(visiveis.length))}</h2>${visiveis.map((p) => {
+    const m = dados.membros.find((x) => x.bot && x.id === p.botId) ?? { id: p.botId, nome: p.botNome }
+    return `<button type="button" class="pergunta" data-responder="${t(p.item)}">${retrato(m)}<span><b>${t(p.questoes[0]?.pergunta || p.titulo)}</b><span class="detalhe">${t(p.botNome)} · ${t(respondidas.has(p.item) ? T.respondidaMarca : T.marcaPergunta)}</span></span></button>`
+  }).join('')}</section>`
+  if (perguntasErro) h += `<p class="detalhe" role="status">${t(perguntasErro)}</p>`
+  return h
+}
+const cartao = (m) => cartaoBase(m).replace(/<\/button>$/, () => `${marcaDe(m)}</button>`)
+
 /** Display name of a side from configuration, or localized "No side". */
 const nomeLado = (id) => {
   if (id === 'sem') return T.semLado
@@ -95,6 +120,7 @@ function estadoVazio() {
 function equipe() {
   let h = avisoLeitura()
   if (dados.soOrca && !dados.membros.length) return h + estadoVazio()
+  h += blocoPerguntas()
   if (dados.soOrca) h += `<p class="detalhe" role="status">${t(T.soOrcaAviso)}</p>`
   const lados = [...(dados.lados ?? []).map((l) => ({ ...l, nome: nomeLadoVisivel(l) })), ...(dados.membros.some((m) => m.lado === 'sem') ? [{ id: 'sem', nome: T.semLado }] : [])]
   for (const l of lados) {
@@ -111,7 +137,7 @@ function equipe() {
 
 const rotulo = (e) => e === 'espera' ? T.espera : e === 'vivo' ? T.trabalhando : e === 'parado' ? T.semNoticia : T.livre
 const quemAtivou = (x) => dados?.usuario && x.chamadoPor?.trim().toLowerCase() === dados.usuario.toLowerCase() ? T.voce : x.chamadoPor || T.naoRegistrado
-function no({ m, x, filhos = [] }, extra) {
+function noBase({ m, x, filhos = [] }, extra) {
   const e = estadoDe(m, x)
   const alvo = `data-id="${t(m.id)}" data-lado-de="${t(m.lado)}"${x ? ` data-arquivo="${t(x.arquivo)}"` : ''}`
   const info = x
@@ -120,6 +146,8 @@ function no({ m, x, filhos = [] }, extra) {
   return `<div class="no ${m.bot ? 'bot' : 'worker'} ${e}" data-tipo="${m.bot ? 'bot' : 'worker'}" ${extra}>${retrato(m)}<span class="dados"><span class="nome"><button type="button" class="abre" data-conversa ${alvo} title="${t(T.verConversa)}">${t(m.nome)}</button><i class="tipo">${m.bot ? T.bot : T.worker}</i><span class="especialidade">${t(m.bot ? (m.funcao || T.botUm) : papel(m))}</span></span>${info}</span>${x ? `<button type="button" class="registro" ${alvo} aria-label="${t(T.verRegistroDe(m.nome))}">${t(T.registro)}</button>` : ''}</div>`
 }
 
+const no = (a, extra) => noBase(a, extra).replace(/<\/div>$/, () => `${marcaDe(a.m)}</div>`)
+
 function fluxo() {
   const { ramos, soltos } = liga(dados.membros, lado, undefined, dados.usuario)
   const perguntas = dados.membros.filter((m) => lado === 'tudo' || m.lado === lado).flatMap((m) => m.fluxo.filter((x) => x.pergunta).map((x) => ({ m, x })))
@@ -127,6 +155,7 @@ function fluxo() {
   const faltas = (dados.semRegistro ?? []).filter((s) => { const m = dados.membros.filter((x) => x.id === s.persona); return lado === 'tudo' || !m.length || m.some((x) => x.lado === lado) })
   if (faltas.length) h += `<section class="falta" role="alert"><h2>${t(T.semRegistro(faltas.length))}</h2>${faltas.map((s) => `<button type="button" class="pergunta" data-conversa data-agente="${t(s.id)}" data-nome="${t(s.nome)}" data-persona="${t(s.persona ?? '')}">${retrato(dados.membros.find((m) => m.id === s.persona) ?? { id: '', nome: s.nome })}<span><b>${t(s.nome)}</b><span class="detalhe">${t(s.titulo)} · ${t(s.agente)} · ${t(T.semRegistroDetalhe(horaTimestamp(s.desde)))}</span></span></button>`).join('')}</section>`
   h += avisoLeitura()
+  h += blocoPerguntas()
   if (dados.conferido === false) h += `<p class="detalhe" role="status">${t(T.naoConferi)}</p>`
   if (!dados.membros.length && !faltas.length && !perguntas.length) return h + estadoVazio()
   if (perguntas.length) h += `<section class="esperando"><h2>${t(T.esperandoVoce(perguntas.length))}</h2>${perguntas.map(({ m, x }) => {
@@ -195,6 +224,7 @@ function desenha() {
   document.querySelectorAll('[data-lado]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lado === lado)))
   let h
   if (tela.nome === 'conversa') h = conversa()
+  else if (tela.nome === 'resposta') h = telaResposta(tela, { t, T, retrato })
   else if (tela.nome === 'entrada') h = `<button type="button" class="volta" data-volta="${t(tela.de)}">${t(T.voltar)}</button> <button type="button" class="volta" data-conversa data-id="${t(tela.m.id)}" data-lado-de="${t(tela.m.lado)}" data-arquivo="${t(tela.arquivo)}">${t(T.verConversa)}</button><article class="entrada">${texto(tela.texto)}</article>`
   else if (tela.nome === 'membro') {
     const m = tela.m
@@ -240,6 +270,53 @@ const iniciar = cadastro(api, (l) => dados?.membros?.find((m) => m.bot && m.lado
   return !!alvo
 })
 
+/** Reads pending bot questions. A read failure stays silent on background refreshes and is shown after a manual refresh. */
+async function lePerguntasBot(forcar = false) {
+  if (lendoPerguntas && !forcar) return
+  lendoPerguntas = true
+  try {
+    const r = await api.plugin.request('equipe.perguntas', forcar ? { forcar: true } : {})
+    perguntas = r.ok ? r.perguntas : []
+    perguntasErro = r.ok || !forcar ? '' : r.erro || T.perguntasNaoLi
+  } catch { perguntas = []; perguntasErro = forcar ? T.perguntasNaoLi : '' }
+  finally { lendoPerguntas = false }
+  const vivas = new Set(perguntas.map((p) => p.item))
+  for (const u of respondidas) if (!vivas.has(u)) respondidas.delete(u)
+  if (tela.nome === 'equipe') desenha()
+}
+
+/** Opens the reply screen for a pending question. Nothing is sent until the person clicks Send. */
+function abreResposta(p) {
+  const m = dados.membros.find((x) => x.bot && x.id === p.botId)
+  tela = { nome: 'resposta', p, m, sel: p.questoes.map(() => []), livre: '', enviando: false, erro: '', enviada: false, sumiu: false }
+  desenha(); scrollTo(0, 0); vista.querySelector('.volta')?.focus({ preventScroll: true })
+}
+function atualizaPrevia() {
+  const x = tela.p, texto = compoe(x.questoes, tela.sel, tela.livre), previa = document.getElementById('resp-previa'), envia = document.getElementById('resp-enviar')
+  if (previa) { previa.textContent = texto; if (!texto) previa.innerHTML = `<i>${t(T.respostaPreviaVazia)}</i>` }
+  const n = document.getElementById('resp-contagem'); if (n) n.textContent = T.respostaCaracteres(texto.length, MAX_RESPOSTA)
+  if (envia) envia.disabled = !x.temChat || tela.enviando || !texto || texto.length > MAX_RESPOSTA
+  ultimoHtml = ''
+}
+async function enviaResposta() {
+  const tl = tela
+  if (tl.nome !== 'resposta' || tl.enviando || !tl.p.temChat) return
+  const texto = compoe(tl.p.questoes, tl.sel, tl.livre)
+  if (!texto || texto.length > MAX_RESPOSTA) return
+  tl.enviando = true; tl.erro = ''; ultimoHtml = ''; desenha()
+  try {
+    const r = await api.plugin.request('equipe.responder', { botId: tl.p.botId, item: tl.p.item, texto })
+    if (r.ok) { tl.enviada = true; respondidas.add(tl.p.item) } else tl.erro = r.erro || T.respostaNaoEnviou
+  } catch (e) { tl.erro = (e instanceof Error && e.message ? e.message.slice(0, 200).trim() : '') || T.respostaNaoEnviou }
+  tl.enviando = false
+  if (tela === tl) { ultimoHtml = ''; desenha(); vista.querySelector('.volta')?.focus({ preventScroll: true }) }
+  void lePerguntasBot(true)
+}
+document.addEventListener('input', (e) => {
+  if (tela.nome !== 'resposta' || !(e.target instanceof Element) || e.target.id !== 'resp-livre') return
+  tela.livre = e.target.value; tela.erro = ''; atualizaPrevia()
+})
+
 let sequencia = 0, lendo = false
 async function atualiza(forcar = false, relida = false) {
   if (forcar !== true && (lendo || document.hidden)) return
@@ -251,6 +328,7 @@ async function atualiza(forcar = false, relida = false) {
     if (quadro.locale && quadro.locale !== getLocale()) aplicaIdioma(quadro.locale)
     dados = quadro
     falha = ''
+    if (quadro.ok) void lePerguntasBot(relida)
     if (quadro.ok) {
       if (tela.nome === 'equipe') desenha()
       const chaveDe = new Map([...quadro.membros.map(m => [m.id, m.avatarChave ?? '']), ['voce', '']])
@@ -315,7 +393,14 @@ document.addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b) return
   const d = b.dataset
   try {
-    if (b.closest('#menu')) acaoMenu(d.acao)
+    if (d.responder) { const p = perguntas.find((x) => x.item === d.responder); if (p) abreResposta(p) }
+    else if (d.opcao && tela.nome === 'resposta') {
+      const [i, k] = d.opcao.split(':').map(Number), q = tela.p.questoes[i], o = q?.opcoes[k]
+      if (o) { tela.sel = alterna(tela.sel, i, q.multi, o.rotulo); tela.erro = ''; ultimoHtml = ''; desenha() }
+    }
+    else if ('enviarResposta' in d) await enviaResposta()
+    else if (('retrato' in d || 'conversa' in d) && !('semResposta' in d) && d.id && !d.arquivo && !d.agente && dados?.membros.some((m) => m.bot && m.id === d.id && m.lado === d.ladoDe) && perguntaDoBot(d.id)) abreResposta(perguntaDoBot(d.id))
+    else if (b.closest('#menu')) acaoMenu(d.acao)
     else if (d.novo) { document.getElementById('grupos').innerHTML = nomesGrupos(d.novo).map((g) => `<option value="${t(g)}">`).join(''); iniciar(d.novo) }
     else if ('configurar' in d) await abreAssistente()
     else if ('atualizar' in d) await relerTudo()
@@ -323,7 +408,7 @@ document.addEventListener('click', async (e) => {
     else if (d.editar) { const m = dados.membros.find((x) => x.id === d.editar && x.lado === d.ladoDe); if (m) editor.abreMembro(m, nomesGrupos(m.lado), 'nome', fotos[m.id] ?? null) }
     else if (d.modo) { modo = d.modo; tela = { nome: 'equipe' }; try { localStorage.setItem('modo', modo) } catch { /* ignore */ } desenha() }
     else if (d.lado) { lado = d.lado; tela = { nome: 'equipe' }; try { localStorage.setItem('lado', lado) } catch { /* ignore */ } desenha() }
-    else if (d.volta === 'equipe') { const m = tela.m; tela = { nome: 'equipe' }; desenha(); vista.querySelector(`button[data-id="${CSS.escape(m.id)}"][data-lado-de="${m.lado}"]`)?.focus(); atualiza() }
+    else if (d.volta === 'equipe') { const m = tela.m; tela = { nome: 'equipe' }; desenha(); if (m) vista.querySelector(`button[data-id="${CSS.escape(m.id)}"][data-lado-de="${m.lado}"]`)?.focus(); atualiza() }
     else if (d.volta === 'membro') await abreMembro(tela.m.id, tela.m.lado)
     else if ('conversa' in d) await abreConversa(d)
     else if ('ultimas' in d) scrollTo(0, document.body.scrollHeight)

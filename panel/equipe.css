@@ -141,3 +141,17 @@ dialog [role=alert] { color: var(--falta) }
 #assistente .linha-check input { width: auto; margin: 0 }
 @media (max-width: 520px) { #assistente .lado-linha { grid-template-columns: 1fr 1fr } }
 .px { image-rendering: pixelated }
+
+/* Direct replies to bot questions */
+.cartao { position: relative }
+.marca-pergunta { position: absolute; top: 4px; right: 6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--alerta); color: var(--fundo); font-size: 12px; font-weight: 700; line-height: 18px; text-align: center }
+.cartao .marca-pergunta, .no .marca-pergunta { display: block; color: var(--fundo); font-size: 12px; pointer-events: none }
+.marca-pergunta.respondida { background: var(--fraco) }
+.perguntas-bot { border: 1px solid var(--alerta); border-radius: 10px; padding: 10px; margin-top: 12px } .perguntas-bot h2 { margin: 0 0 8px; color: var(--alerta) }
+.resp-questao { margin: 12px 0; padding: 8px 10px; border: 1px solid var(--borda); border-radius: 10px } .resp-questao legend { font-weight: 700; padding: 0 4px; overflow-wrap: anywhere }
+.resp-opcoes { display: grid; gap: 6px; margin-top: 6px }
+.resp-opcao { display: block; width: 100%; text-align: left; padding: 8px 10px; border: 1px solid var(--borda); border-radius: 8px; background: var(--cartao); color: var(--texto) } .resp-opcao .detalhe { display: block; overflow-wrap: anywhere }
+.resp-opcao.marcada { border: 2px solid var(--vivo); padding: 7px 9px }
+.resp-livre { display: block; margin: 12px 0 8px } .resp-livre textarea { display: block; width: 100%; margin-top: 4px; padding: 8px; box-sizing: border-box; border: 1px solid var(--borda); border-radius: 8px; background: var(--fundo); color: var(--texto); font: inherit }
+.resp-previa { margin: 4px 0; padding: 8px; border: 1px dashed var(--fraco); border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px var(--orca-font-mono, monospace) }
+.ok { border: 1px solid var(--vivo); border-radius: 10px; padding: 12px }
