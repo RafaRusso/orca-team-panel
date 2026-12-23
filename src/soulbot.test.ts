@@ -11,7 +11,7 @@ import { definirIdeLocale } from './i18n'
 import { blocoSoul, MARCA_FIM, MARCA_INICIO } from './modelos-setup'
 import type { SetupEntrada } from './protocol'
 import { copiarSkill } from './skillbot'
-import { desfazerSoul, escreverSoul, formaDaSoul, novaSoul, previaSoul, seguroBot } from './soulbot'
+import { desfazerSoul, escreverSoul, formaDaSoul, MAX_BACKUPS, novaSoul, previaDesfazer, previaSoul, seguroBot } from './soulbot'
 import { mkTestDir } from './test-tmp'
 
 definirIdeLocale('en'); definirConfig({ idioma: 'en' })
@@ -113,7 +113,20 @@ test('soul write: the bot editing its SOUL during the write wins (nothing replac
     const p2 = await previaSoul(BOT, BLOCO, c.bots, c.cfg)
     await escreverSoul(BOT, BLOCO, p2.hash, c.bots, c.cfg)
     await writeFile(join(c.pasta, 'SOUL.md'), p2.depois + '\nmore by the owner\n')
+    assert.deepEqual(await desfazerSoul(BOT, c.bots, c.cfg), { alvo: 'SOUL.md', estado: 'bloqueado', motivo: 'mudou-fora' }, 'owner changed outside the block: needs the preview')
+    const pd = await previaDesfazer(BOT, c.bots, c.cfg)
+    assert.deepEqual([pd.estado, pd.mudouFora], ['novo', true])
+    assert.equal(pd.depois, ORIGINAL + '\nmore by the owner\n', 'only our block goes; the owner text stays')
+    assert.deepEqual(await desfazerSoul(BOT, c.bots, c.cfg, 'wrong'), { alvo: 'SOUL.md', estado: 'bloqueado', motivo: 'mudou-fora' })
+    assert.deepEqual(await desfazerSoul(BOT, c.bots, c.cfg, pd.hash), { alvo: 'SOUL.md', estado: 'criado' })
+    assert.equal(await readFile(join(c.pasta, 'SOUL.md'), 'utf8'), ORIGINAL + '\nmore by the owner\n')
+    // Block edited by the owner: undo says so and changes nothing.
+    const p3 = await previaSoul(BOT, BLOCO, c.bots, c.cfg); await escreverSoul(BOT, BLOCO, p3.hash, c.bots, c.cfg)
+    const editado = (await readFile(join(c.pasta, 'SOUL.md'), 'utf8')).replace('Say BANANA.', 'Say APPLE.')
+    await writeFile(join(c.pasta, 'SOUL.md'), editado)
     assert.deepEqual(await desfazerSoul(BOT, c.bots, c.cfg), { alvo: 'SOUL.md', estado: 'bloqueado', motivo: 'bloco-alterado' })
+    assert.equal((await previaDesfazer(BOT, c.bots, c.cfg)).motivo, 'bloco-alterado')
+    assert.equal(await readFile(join(c.pasta, 'SOUL.md'), 'utf8'), editado)
   } finally { await c.limpa() }
 })
 
@@ -136,6 +149,29 @@ test('soul safety: wrong bot.json id, missing folder, links, non-UTF-8 and owner
     try { await symlink(fora, join(c.bots, 'linked'), tipo) } catch { return }
     assert.deepEqual(await seguroBot({ ...BOT, nome: 'Linked' }, c.bots), { ok: false, motivo: 'link' })
     assert.equal((await copiarSkill({ ...BOT, nome: 'Linked' }, 'memoria-viva', 'x', c.bots)).estado, 'bloqueado')
+  } finally { await c.limpa() }
+})
+
+test('soul backups: at most MAX_BACKUPS per bot (oldest go first), private mode; the tmp name is random and keeps the SOUL permissions', async () => {
+  const c = await cenario()
+  try {
+    if (process.platform !== 'win32') { const { chmod } = await import('node:fs/promises'); await chmod(join(c.pasta, 'SOUL.md'), 0o640) }
+    const vistos: string[] = []
+    for (let i = 0; i < MAX_BACKUPS + 3; i++) {
+      const bloco = BLOCO.replace('BANANA', 'B' + i), p = await previaSoul(BOT, bloco, c.bots, c.cfg)
+      const r = await escreverSoul(BOT, bloco, p.hash, c.bots, c.cfg, { antesDeTrocar: async () => { vistos.push(...(await readdir(c.pasta)).filter((n) => n.endsWith('.tmp'))) } })
+      assert.equal(r.estado, 'criado', JSON.stringify(r))
+    }
+    const backups = (await readdir(join(c.cfg, 'backups', 'bots', UUID))).filter((n) => n.startsWith('SOUL-')).sort()
+    assert.equal(backups.length, MAX_BACKUPS)
+    assert.ok((await readFile(join(c.cfg, 'backups', 'bots', UUID, backups.at(-1)!), 'utf8')).includes('B' + (MAX_BACKUPS + 1)), 'the newest are kept')
+    assert.equal(await readFile(join(c.cfg, 'backups', 'bots', UUID, backups[0]), 'utf8'), ORIGINAL, 'the SOUL before the first write is always kept')
+    assert.equal(new Set(vistos).size, vistos.length, 'tmp names never repeat')
+    for (const n of vistos) assert.match(n, /^\.SOUL\.md\.[0-9a-f]{32}\.tmp$/)
+    if (process.platform !== 'win32') {
+      assert.equal((await stat(join(c.pasta, 'SOUL.md'))).mode & 0o777, 0o640, 'SOUL keeps its permissions')
+      assert.equal((await stat(join(c.cfg, 'backups', 'bots', UUID, backups[0]))).mode & 0o777, 0o600, 'backups are private')
+    }
   } finally { await c.limpa() }
 })
 

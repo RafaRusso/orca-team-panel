@@ -91,7 +91,7 @@ declare module 'orca' {
     'equipe.setup.previa': { input: { entrada: SetupEntrada; bot: string }; output: { ok: boolean; erro?: string; estado?: 'novo' | 'igual' | 'bloqueado'; motivo?: string; antes?: string; depois?: string; hash?: string; bloco?: string } }
     'equipe.setup.completar': { input: { entrada: SetupEntrada; bot: string; hashPrevia: string; permitido: boolean }; output: { ok: boolean; erro?: string; resultado: ItemResultado[] } }
     'equipe.setup.regras': { input: { entrada: SetupEntrada }; output: { ok: boolean; erro?: string; regras: RegraPrevia[] } }
-    'equipe.setup.desfazer': { input: { bot: string }; output: { ok: boolean; erro?: string; restaurado: boolean } }
+    'equipe.setup.desfazer': { input: { bot: string; hashPrevia?: string }; output: { ok: boolean; erro?: string; restaurado: boolean; previa?: { depois: string; hash: string } } }
     'equipe.bot.lado': { input: { id: string; lado: string }; output: { ok: boolean; erro?: string } }
     'equipe.skill.instalar': { input: { caminho: string }; output: { ok: boolean; erro?: string; caminho?: string; jaExistia?: boolean } }
     'equipe.perguntas': { input: { forcar?: boolean } | undefined; output: { ok: boolean; erro?: string; perguntas: PerguntaBot[] } }

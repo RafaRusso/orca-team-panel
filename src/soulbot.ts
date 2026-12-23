@@ -5,8 +5,8 @@
 //   marked block untouched since our last write; text outside the block is never changed;
 // - the write is atomic (tmp + re-read + rename), keeps the line endings, and a backup goes outside the bot folder first;
 // - a preview hash ties the write to what the person saw; nothing of the SOUL content is logged.
-import { createHash, randomUUID } from 'node:crypto'
-import { lstat, mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import { lstat, mkdir, readdir, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { pastaDosBots, type BotOrca } from './acompanhar'
 import { pastaDeConfig } from './config'
@@ -18,7 +18,7 @@ const INICIO = /<!-- team-panel:inicio v\d+ -->/
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 
 export type Forma = 'original' | 'marcado' | 'alterado'
-export type Motivo = 'sem-pasta' | 'id-diferente' | 'link' | 'nao-utf8' | 'alterada' | 'bloco-alterado' | 'previa-mudou' | 'mudou-durante' | 'sem-bloco' | 'sem-registro'
+export type Motivo = 'sem-pasta' | 'id-diferente' | 'link' | 'nao-utf8' | 'alterada' | 'bloco-alterado' | 'previa-mudou' | 'mudou-durante' | 'sem-bloco' | 'sem-registro' | 'mudou-fora'
 
 /** Finds the bot folder and checks it: real folder (no link), `bot.json` with the same id as `orca bot list`, SOUL.md a regular file. */
 export async function seguroBot(b: BotOrca, raiz = pastaDosBots()): Promise<{ ok: true; pasta: string; soul: string } | { ok: false; motivo: Motivo }> {
@@ -134,41 +134,72 @@ export async function escreverSoul(b: BotOrca, bloco: string, hashAprovado: stri
   if (r.estado === 'igual') return { alvo, estado: 'igual' }
   // Backup outside the bot folder, never overwritten.
   const pr = pastaRegistro(b.uuid, dir); await mkdir(pr, { recursive: true })
-  const backup = join(pr, `SOUL-${new Date().toISOString().replace(/[:.]/g, '-')}-${randomUUID().slice(0, 8)}.md`)
-  await writeFile(backup, bytes, { flag: 'wx' })
-  const tmp = join(s.pasta, `SOUL.md.${randomUUID()}.tmp`)
-  await writeFile(tmp, r.texto, { flag: 'wx' })
-  try {
-    await falhas.antesDeTrocar?.(s.soul)
-    if (!(await readFile(s.soul)).equals(bytes)) { await unlink(tmp).catch(() => {}); return { alvo, estado: 'bloqueado', motivo: 'mudou-durante' } }
-    await rename(tmp, s.soul)
-  } catch (e) { await unlink(tmp).catch(() => {}); throw e }
+  const backup = join(pr, `SOUL-${new Date().toISOString().replace(/[:.]/g, '-')}-${process.hrtime.bigint().toString().padStart(20, '0')}-${randomBytes(4).toString('hex')}.md`)
+  await writeFile(backup, bytes, { flag: 'wx', mode: 0o600 })
+  await podarBackups(pr)
+  const recusa = await troca(s, bytes, r.texto, falhas)
+  if (recusa) return { alvo, estado: 'bloqueado', motivo: recusa }
   const novoBloco = blocoDe(r.texto)
   await gravarRegistro(b.uuid, { hashBloco: novoBloco ? sha(novoBloco.conteudo.replace(/\r\n/g, '\n')) : '', backup, hashDepois: sha(r.texto) }, dir)
   return { alvo, estado: 'criado' }
 }
 
-/** Undo: removes our block when the SOUL is exactly as we left it. Anything else is left alone. */
-export async function desfazerSoul(b: BotOrca, raiz = pastaDosBots(), dir?: string): Promise<ItemResultado> {
-  const alvo = 'SOUL.md'
+/** What undo would give: the SOUL without our block. `mudouFora` when the owner changed text outside the block since our write. */
+async function planoDesfazer(b: BotOrca, raiz: string, dir?: string): Promise<{ ok: true; s: { pasta: string; soul: string }; bytes: Buffer; depois: string; mudouFora: boolean } | { ok: false; motivo: Motivo }> {
   const s = await seguroBot(b, raiz)
-  if (!s.ok) return { alvo, estado: 'bloqueado', motivo: s.motivo }
+  if (!s.ok) return { ok: false, motivo: s.motivo }
   const reg = await lerRegistro(b.uuid, dir)
-  if (!reg?.hashDepois) return { alvo, estado: 'bloqueado', motivo: 'sem-registro' }
+  if (!reg?.hashDepois) return { ok: false, motivo: 'sem-registro' }
   const bytes = await readFile(s.soul), atual = lerUtf8(bytes)
-  if (atual === null) return { alvo, estado: 'bloqueado', motivo: 'nao-utf8' }
-  if (sha(atual) !== reg.hashDepois) return { alvo, estado: 'bloqueado', motivo: 'bloco-alterado' }
+  if (atual === null) return { ok: false, motivo: 'nao-utf8' }
   const bl = blocoDe(atual)
-  if (!bl) return { alvo, estado: 'bloqueado', motivo: 'sem-bloco' }
+  if (!bl) return { ok: false, motivo: 'sem-bloco' }
+  if (sha(bl.conteudo.replace(/\r\n/g, '\n')) !== reg.hashBloco) return { ok: false, motivo: 'bloco-alterado' }
   const eol = eolDe(atual)
   let depois = atual.slice(0, bl.ini) + atual.slice(bl.fim)
   if (depois.slice(bl.ini).startsWith(eol) && depois.slice(0, bl.ini).endsWith(eol + eol)) depois = depois.slice(0, bl.ini) + depois.slice(bl.ini + eol.length)
-  const tmp = join(s.pasta, `SOUL.md.${randomUUID()}.tmp`)
-  await writeFile(tmp, depois, { flag: 'wx' })
-  try {
-    if (!(await readFile(s.soul)).equals(bytes)) { await unlink(tmp).catch(() => {}); return { alvo, estado: 'bloqueado', motivo: 'mudou-durante' } }
-    await rename(tmp, s.soul)
-  } catch (e) { await unlink(tmp).catch(() => {}); throw e }
+  return { ok: true, s, bytes, depois, mudouFora: sha(atual) !== reg.hashDepois }
+}
+
+/** Preview of undo. When the owner changed the SOUL outside our block, undo removes only our block and keeps their changes. */
+export async function previaDesfazer(b: BotOrca, raiz = pastaDosBots(), dir?: string): Promise<{ estado: 'novo' | 'bloqueado'; motivo?: Motivo; mudouFora: boolean; depois: string; hash: string }> {
+  const p = await planoDesfazer(b, raiz, dir)
+  if (!p.ok) return { estado: 'bloqueado', motivo: p.motivo, mudouFora: false, depois: '', hash: '' }
+  return { estado: 'novo', mudouFora: p.mudouFora, depois: p.depois, hash: hashPrevia(p.bytes, p.depois) }
+}
+
+/**
+ * Undo: removes our block when it is untouched. If the SOUL is exactly as we left it, the original comes back byte by byte.
+ * If the owner changed text outside the block, only the block is removed, and only with the hash of that preview.
+ */
+export async function desfazerSoul(b: BotOrca, raiz = pastaDosBots(), dir?: string, hashAprovado?: string): Promise<ItemResultado> {
+  const alvo = 'SOUL.md'
+  const p = await planoDesfazer(b, raiz, dir)
+  if (!p.ok) return { alvo, estado: 'bloqueado', motivo: p.motivo }
+  if (p.mudouFora && hashAprovado !== hashPrevia(p.bytes, p.depois)) return { alvo, estado: 'bloqueado', motivo: 'mudou-fora' }
+  const r = await troca(p.s, p.bytes, p.depois)
+  if (r) return { alvo, estado: 'bloqueado', motivo: r }
   await gravarRegistro(b.uuid, null, dir)
   return { alvo, estado: 'criado' }
+}
+
+/** Atomic replace: tmp with an unpredictable name and the same permissions as the SOUL, re-read, rename. Returns a reason when refused. */
+async function troca(s: { pasta: string; soul: string }, lido: Buffer, novo: string, falhas: Falhas = {}): Promise<Motivo | null> {
+  const modo = ((await stat(s.soul)).mode & 0o777) || 0o600
+  const tmp = join(s.pasta, `.SOUL.md.${randomBytes(16).toString('hex')}.tmp`)
+  await writeFile(tmp, novo, { flag: 'wx', mode: modo })
+  try {
+    await falhas.antesDeTrocar?.(s.soul)
+    if (!(await readFile(s.soul)).equals(lido)) { await unlink(tmp).catch(() => {}); return 'mudou-durante' }
+    await rename(tmp, s.soul)
+  } catch (e) { await unlink(tmp).catch(() => {}); throw e }
+  return null
+}
+
+/** How many SOUL backups are kept per bot: the oldest one (the SOUL before Team Panel first wrote it) and the newest ones. */
+export const MAX_BACKUPS = 10
+async function podarBackups(pasta: string): Promise<void> {
+  const nomes = (await readdir(pasta)).filter((n) => /^SOUL-.*\.md$/.test(n)).sort()
+  if (nomes.length <= MAX_BACKUPS) return
+  for (const n of nomes.slice(1, nomes.length - (MAX_BACKUPS - 1))) await unlink(join(pasta, n)).catch(() => {})
 }

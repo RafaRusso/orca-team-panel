@@ -12,7 +12,7 @@ import type { EstadoBotSetup, ItemResultado, PresetId, RegraId, SetupEntrada } f
 import { aplicarEspecialistas, aplicarPasta, configDoSetup, montaPlano, regrasAplicaveis, validaEntrada } from './setup'
 import { blocoSoul, exigeTexto, REGRAS, textoDaSkill, textoPadraoDaRegra } from './modelos-setup'
 import { copiarSkill } from './skillbot'
-import { desfazerSoul, escreverSoul, previaSoul } from './soulbot'
+import { desfazerSoul, escreverSoul, previaDesfazer, previaSoul } from './soulbot'
 
 export type DepsSetup = {
   lerOrca: (args: string[]) => Promise<any>
@@ -158,13 +158,19 @@ export function criaSetup(d: DepsSetup) {
     } catch (err) { d.log('setup: soul nao gravada'); return { ok: false, erro: msg(err, cat.setupNaoGravou), resultado: [] } }
   }
 
-  async function desfazer(x?: { bot?: unknown }) {
+  /** Undo. When the owner changed the SOUL outside our block, the first call returns a preview; the second, with its hash, removes only our block. */
+  async function desfazer(x?: { bot?: unknown; hashPrevia?: unknown }) {
     const cat = t(localeAtual())
     try {
       const b = await botDoOrca(x?.bot)
       if (!b) return { ok: false, erro: cat.setupBotAindaNao, restaurado: false }
-      const r = await desfazerSoul(b)
-      return r.estado === 'criado' ? { ok: true, restaurado: true } : { ok: false, erro: motivoTexto(r.motivo) ?? cat.setupNaoGravou, restaurado: false }
+      const r = await desfazerSoul(b, undefined, undefined, typeof x?.hashPrevia === 'string' ? x.hashPrevia : undefined)
+      if (r.estado === 'criado') return { ok: true, restaurado: true }
+      if (r.motivo === 'mudou-fora') {
+        const p = await previaDesfazer(b)
+        if (p.estado === 'novo') return { ok: false, erro: motivoTexto('mudou-fora')!, restaurado: false, previa: { depois: p.depois.slice(0, 20000), hash: p.hash } }
+      }
+      return { ok: false, erro: motivoTexto(r.motivo) ?? cat.setupNaoGravou, restaurado: false }
     } catch (err) { return { ok: false, erro: msg(err, cat.setupNaoGravou), restaurado: false } }
   }
 
