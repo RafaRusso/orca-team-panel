@@ -210,6 +210,7 @@ export type Catalogo = {
   editarCamposVazios: string
   editarGrupoInvalido: (dica: string) => string
   editarTrocarOuRemoverFoto: string
+  editarFotoCompartilhada: string
   editarSemLinhaQuando: string
   salvoFuncaoGrupo: string
   salvoFuncaoGrupoSoPainel: string
@@ -362,7 +363,7 @@ const EN: Catalogo = {
   setupSemBase: 'Choose a team folder first.',
   setupNaoGravou: 'The team folder could not be prepared. Nothing about the configuration was saved.',
   setupMantido: 'already exists, kept as it is',
-  setupEspecialistaRepetido: 'A specialist name is already in another group. Each specialist can be in one group only.',
+  setupEspecialistaRepetido: 'The same specialist appears twice in one group. Each group can have a specialist only once.',
   setupBotForaDoPlano: 'This bot is not in the plan.',
   setupBotAindaNao: 'This bot does not exist in Orca yet. Accept its card first.',
   setupSemPermissao: 'Tick the permission box for this bot first.',
@@ -450,6 +451,7 @@ const EN: Catalogo = {
   editarCamposVazios: 'Role, "Call when", and group cannot be empty.',
   editarGrupoInvalido: (dica) => `Invalid group. ${dica}`,
   editarTrocarOuRemoverFoto: 'Choose either to replace or remove the photo, not both.',
+  editarFotoCompartilhada: 'This photo is shared with the same specialist in another group (it comes from an older version). Choose a new photo for this group instead, or remove it in the other group.',
   editarSemLinhaQuando: 'This specialist has no row in equipe.md, so "Call when" cannot be edited here. Group and role are saved only in the panel; equipe.md is not modified.',
   salvoFuncaoGrupo: 'role and group',
   salvoFuncaoGrupoSoPainel: 'role and group (panel only, no row in equipe.md)',
@@ -598,7 +600,7 @@ const PT_BR: Catalogo = {
   setupSemBase: 'Escolha primeiro a pasta da equipe.',
   setupNaoGravou: 'Não consegui preparar a pasta da equipe. Nada da configuração foi gravado.',
   setupMantido: 'já existe, mantido como está',
-  setupEspecialistaRepetido: 'Um especialista já está em outro grupo. Cada especialista fica em um grupo só.',
+  setupEspecialistaRepetido: 'O mesmo especialista aparece duas vezes num grupo. Cada grupo pode ter um especialista só uma vez.',
   setupBotForaDoPlano: 'Este bot não está no plano.',
   setupBotAindaNao: 'Este bot ainda não existe no Orca. Aceite o cartão dele primeiro.',
   setupSemPermissao: 'Marque primeiro a caixa de permissão deste bot.',
@@ -686,6 +688,7 @@ const PT_BR: Catalogo = {
   editarCamposVazios: 'Função, "chame quando" e grupo não podem ficar vazios.',
   editarGrupoInvalido: (dica) => `Grupo inválido. ${dica}`,
   editarTrocarOuRemoverFoto: 'Escolha trocar ou remover a foto, não os dois.',
+  editarFotoCompartilhada: 'Esta foto é compartilhada com o mesmo especialista em outro grupo (vem de uma versão anterior). Escolha uma foto nova para este grupo, ou remova no outro grupo.',
   editarSemLinhaQuando: 'Este especialista não tem linha na tabela do equipe.md, então "Chame quando" não pode ser editado aqui. Grupo e função ficam só no painel; o equipe.md não é alterado.',
   salvoFuncaoGrupo: 'função e grupo',
   salvoFuncaoGrupoSoPainel: 'função e grupo (só no painel, sem linha no equipe.md)',

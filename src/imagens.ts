@@ -6,7 +6,7 @@ import { join, posix, win32 } from 'node:path'
 import { recursosAppDarwin } from './agentes'
 import { BOTS } from './bots'
 import { seguro } from './criar'
-import { configAtual, partesRetrato } from './config'
+import { configAtual, idsDosLados, partesRetrato, partesRetratoGrupo } from './config'
 
 export const LIMITE = 2_000_000
 const ID = /^[a-z0-9-]{1,40}$/
@@ -87,6 +87,15 @@ const PROPRIAS = ['avatar.png', 'avatar.jpg', 'avatar.jpeg']
 const RESERVA = ['.png', '.webp', '.jpg']
 
 const retratoDoPainel = (base: string, id: string) => seguro(...partesRetrato(base, id))
+const LADO = /^[a-z0-9-]{1,40}$/
+/** Portrait files of a specialist, in order: its own in the group, then the shared one from before 1.2.0 (compatible migration). */
+export async function retratosDoEspecialista(base: string, id: string, lado?: string): Promise<string[]> {
+  const lista: string[] = []
+  // Callers that do not say the group (older panels) get the first group that has its own portrait.
+  for (const l of lado ? (LADO.test(lado) ? [lado] : []) : idsDosLados()) try { lista.push(await seguro(...partesRetratoGrupo(base, l, id))) } catch { /* rejected path */ }
+  try { lista.push(await retratoDoPainel(base, id)) } catch { /* rejected path */ }
+  return lista
+}
 
 async function reserva(quem: { id: string } | { mascote: string }): Promise<{ caminho: string; mtimeMs: number; size: number } | null> {
   const dir = configAtual().pastas.imagens
@@ -101,7 +110,7 @@ async function reserva(quem: { id: string } | { mascote: string }): Promise<{ ca
 }
 
 /** Cheap cache key so the panel only re-fetches avatars when the underlying file changes. */
-export async function chaveImagem(id: string, base: string, casa = casaDosBots()): Promise<{ mascote: string | null; chave: string }> {
+export async function chaveImagem(id: string, base: string, casa = casaDosBots(), lado?: string): Promise<{ mascote: string | null; chave: string }> {
   if (Object.hasOwn(BOTS, id)) {
     const avatar = await leAvatar(id, casa)
     let marca = '0'
@@ -110,7 +119,7 @@ export async function chaveImagem(id: string, base: string, casa = casaDosBots()
     const codigo = codigoMascote(avatar), r = codigo ? await reserva({ mascote: codigo }) : null
     return { mascote: codigo, chave: `${avatar}|${marca}${r ? `|reserva:${r.mtimeMs}:${r.size}` : ''}` }
   }
-  try { const s = await stat(await retratoDoPainel(base, id)); return { mascote: null, chave: `retrato:${s.mtimeMs}:${s.size}` } } catch { /* try fallback */ }
+  for (const p of await retratosDoEspecialista(base, id, lado)) try { const s = await stat(p); return { mascote: null, chave: `retrato:${s.mtimeMs}:${s.size}:${p.length}` } } catch { /* try next */ }
   const r = await reserva({ id })
   return { mascote: null, chave: r ? `reserva:${r.mtimeMs}:${r.size}` : 'sem' }
 }
@@ -130,22 +139,23 @@ async function mascoteDoOrca(codigo: string, pastas: string[]): Promise<Buffer |
 }
 const valida = (b: Buffer): boolean => !!tipoImagem(b) && b.length <= LIMITE
 
-async function escolhe(id: string, casa: string, base: string, pastas: string[]): Promise<Buffer | null> {
+async function escolhe(id: string, casa: string, base: string, pastas: string[], lado?: string): Promise<Buffer | null> {
   if (typeof id !== 'string' || !ID.test(id)) return null
   const le = async (p: string) => { try { const b = await readFile(p); return valida(b) ? b : null } catch { return null } }
-  try { const b = await le(await retratoDoPainel(base, id)); if (b) return b } catch { /* no panel photo */ }
   if (!Object.hasOwn(BOTS, id)) {
+    for (const p of await retratosDoEspecialista(base, id, lado)) { const b = await le(p); if (b) return b }
     const r = await reserva({ id })
     return r ? le(r.caminho) : null
   }
+  try { const b = await le(await retratoDoPainel(base, id)); if (b) return b } catch { /* no panel photo */ }
   for (const n of PROPRIAS) { const b = await le(join(casa, id, n)); if (b) return b }
   const codigo = codigoMascote(await leAvatar(id, casa))
   return codigo ? mascoteDoOrca(codigo, pastas) : null
 }
 
 /** Returns a Data URL if it fits in the bridge (LIMITE_PONTE), or null (use `fotoInfo` for chunked transfer). */
-export async function foto(id: string, casa = casaDosBots(), base: string, pastas = pastasDoOrca()): Promise<string | null> {
-  const b = await escolhe(id, casa, base, pastas)
+export async function foto(id: string, casa = casaDosBots(), base: string, pastas = pastasDoOrca(), lado?: string): Promise<string | null> {
+  const b = await escolhe(id, casa, base, pastas, lado)
   return b ? dataUrl(b) : null
 }
 
@@ -153,8 +163,8 @@ export async function foto(id: string, casa = casaDosBots(), base: string, pasta
 export const PEDACO = 30_000
 
 /** Returns either a direct Data URL or chunk metadata (`grande`) when larger than LIMITE_PONTE. */
-export async function fotoInfo(id: string, casa = casaDosBots(), base: string, pastas = pastasDoOrca()): Promise<{ dados: string | null; grande?: { tipo: string; bytes: number; pedacos: number } }> {
-  const b = await escolhe(id, casa, base, pastas)
+export async function fotoInfo(id: string, casa = casaDosBots(), base: string, pastas = pastasDoOrca(), lado?: string): Promise<{ dados: string | null; grande?: { tipo: string; bytes: number; pedacos: number } }> {
+  const b = await escolhe(id, casa, base, pastas, lado)
   if (!b) return { dados: null }
   const u = dataUrl(b)
   if (u) return { dados: u }
@@ -162,8 +172,8 @@ export async function fotoInfo(id: string, casa = casaDosBots(), base: string, p
 }
 
 /** Returns chunk `i` (base64) plus total byte length so the panel detects concurrent file changes. */
-export async function fotoPedaco(id: string, i: number, casa = casaDosBots(), base: string, pastas = pastasDoOrca()): Promise<{ b64: string; bytes: number } | null> {
-  const b = await escolhe(id, casa, base, pastas)
+export async function fotoPedaco(id: string, i: number, casa = casaDosBots(), base: string, pastas = pastasDoOrca(), lado?: string): Promise<{ b64: string; bytes: number } | null> {
+  const b = await escolhe(id, casa, base, pastas, lado)
   if (!b || !Number.isInteger(i) || i < 0 || i * PEDACO >= b.length) return null
   return { b64: b.subarray(i * PEDACO, (i + 1) * PEDACO).toString('base64'), bytes: b.length }
 }

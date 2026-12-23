@@ -33,7 +33,8 @@ test('setup presets: complete, minimal and custom produce the expected groups, b
     assert.deepEqual(c.bots.map((b) => b.nome), ['Birch', 'Kukui', 'Elm', 'Rowan', 'Oak', 'Sycamore', 'Alakazam'])
     assert.deepEqual(c.bots.map((b) => b.grupo), [0, 0, 0, 1, 1, 1, 1].map((i) => c.grupos[i].id))
     assert.ok(/routine|rotina/i.test(c.bots[6].faz) && !/gitlab|gmud|horas|hours/i.test(c.bots[6].faz), 'Alakazam is a generic routine companion')
-    assert.equal(c.especialistas.length, 6); assert.ok(c.especialistas.every((x) => x.grupo === c.grupos[1].id), 'catalog in the work group (ids are unique across groups)')
+    assert.equal(c.especialistas.length, 12, 'the six specialists in each group')
+    for (const g of c.grupos) assert.deepEqual(c.especialistas.filter((x) => x.grupo === g.id).map((x) => x.id), ['bill', 'brock', 'erika', 'sabrina', 'giovanni', 'lance'])
     assert.deepEqual(c.skills.map((s) => [s.id, s.modo]), [['memoria-viva', 'atalho'], ['chamar', 'atalho']], 'skills as pointer by default')
     assert.deepEqual(c.regras.map((r) => r.id), ['memoria-viva', 'base-atualizada', 'chamar', 'never'])
     const m = entradaDoPreset('minima', loc)
@@ -66,7 +67,7 @@ test('setup plan: pure (same input, same hash, nothing written), lists every fil
     assert.deepEqual(await arvore(raiz), antes, 'planning never touches the disk')
     const alvos = a.operacoes.map((o) => o.alvo)
     for (const f of ['AGENTS.md', 'README.md', 'kit-instalado.json', 'skills/memoria-viva/SKILL.md', 'skills/chamar/SKILL.md', 'personal/AGENTS.md', 'personal/equipe.md', 'personal/projetos.md', 'personal/HANDOFF.md', 'work/diario', 'work/personas/bill.md']) assert.ok(alvos.includes(f), f)
-    assert.ok(!alvos.includes('personal/personas/bill.md'))
+    assert.ok(alvos.includes('personal/personas/bill.md'), 'each group gets its own copy')
     assert.ok(a.operacoes.every((o) => o.estado === 'novo'))
     assert.equal(a.ofertas.length, 7); assert.equal(a.soul.length, 7)
     const outra = await montaPlano({ ...e, grupos: [{ ...e.grupos[0], nome: 'Home' }, e.grupos[1]] })
@@ -126,7 +127,8 @@ test('setup input validation: groups, ids, folder and specialists', () => {
   assert.equal(validaEntrada({ ...e, preset: 'weird' }).preset, 'personalizada')
   const g2 = { ...e, grupos: [{ id: 'a', nome: 'A', emoji: '' }, { id: 'b', nome: 'B', emoji: '' }] }
   const esp = (grupo: string) => ({ id: 'x', nome: 'Dani', grupo, funcao: 'f', quando: 'q', contexto: 'c' })
-  assert.throws(() => validaEntrada({ ...g2, especialistas: [esp('a'), esp('b')] }), /already in another group/)
+  assert.doesNotThrow(() => validaEntrada({ ...g2, especialistas: [esp('a'), esp('b')] }), 'same specialist in two groups is fine')
+  assert.throws(() => validaEntrada({ ...g2, especialistas: [esp('a'), esp('a')] }), /twice in one group/)
 })
 
 test('setup apply: creates everything with wx, a second run creates nothing, hand-edited files are kept byte by byte', async () => {
@@ -219,7 +221,10 @@ test('worker setup: preset → plan → apply writes the folder first and the co
     const c = (await lerConfigDoDisco(cfg)).config
     assert.deepEqual([c.baseDir, c.lados.map((l) => l.id), c.bots.oak], [base, ['personal', 'work'], 'work'], 'existing bot assigned to its group')
     assert.ok(ok.resultado.every((r: any) => r.estado !== 'erro'), JSON.stringify(ok.resultado.filter((r: any) => r.estado === 'erro')))
-    assert.ok(await existe(join(base, 'work', 'personas', 'lance.md')) && (await readFile(join(base, 'work', 'equipe.md'), 'utf8')).includes('**bill**'), 'specialists created through the safe path')
+    for (const g of ['personal', 'work']) {
+      assert.ok(await existe(join(base, g, 'personas', 'lance.md')) && await existe(join(base, g, 'memoria', 'Lance.md')), g + ': persona and memory of its own')
+      assert.ok((await readFile(join(base, g, 'equipe.md'), 'utf8')).includes('**bill**'), g + ': row in equipe.md')
+    }
     assert.ok(ok.resultado.some((r: any) => r.alvo === 'work/personas/bill.md' && r.estado === 'criado'))
     const de2 = await w.request('equipe.setup.aplicar', { entrada: e, hashPlano: (await w.request('equipe.setup.plano', { entrada: e })).plano.hash })
     assert.ok(de2.ok && de2.resultado.every((r: any) => r.estado !== 'criado'), 'idempotent')

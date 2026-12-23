@@ -1,11 +1,11 @@
 // Card editing and group creation/renaming from the panel menu.
 // Member ids never change. Bots only receive panel overrides and portraits; bot.json is never touched.
-import { mkdir, readdir, readFile, rename, rmdir, unlink, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, readdir, readFile, rename, rmdir, unlink, writeFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { BOTS, botsForamCarregados } from './bots'
 import { mascararCaminhos, traduzErroDeDisco } from './erros'
-import { configAtual, ehLado, ehLadoOuSem, partesDados, partesRetrato, pastaDeConfig } from './config'
+import { ehLado, ehLadoOuSem, idsDosLados, partesRetrato, partesRetratoGrupo, pastaDeConfig } from './config'
 import { localeEfetivo, t } from './i18n'
 import { SEM_LADO } from './padroes'
 import { alterarEquipe, Aviso, exige, imagem, ocultar, seguro } from './criar'
@@ -112,9 +112,16 @@ export async function editar(base: string, x: Edicao): Promise<Resposta> {
         if (grupo !== undefined) await atualizaGrupoNasPersonas(base, lado, null, real ?? grupo, id)
       }
       if (png || x.removerImagem) {
-        const retrato = await seguro(...partesRetrato(base, id))
+        // Bots keep one shared portrait; a specialist has its own per group (identity is group + id).
+        const retrato = await seguro(...(ehBot ? partesRetrato(base, id) : partesRetratoGrupo(base, lado, id)))
+        if (!png && !ehBot) {
+          // Shared portrait from before 1.2.0: remove it only when no other group has this specialist (it would lose its photo).
+          const outros = (await Promise.all(idsDosLados().filter((l) => l !== lado).map((l) => readdir(join(base, l, 'personas')).then((n) => n.includes(id + '.md'), () => false)))).some(Boolean)
+          if (!outros) await unlink(await seguro(...partesRetrato(base, id))).catch((e) => { if (e.code !== 'ENOENT') throw e })
+          else if (await lstat(await seguro(...partesRetrato(base, id))).then(() => true, () => false) && !(await lstat(retrato).then(() => true, () => false))) throw new Aviso(cat.editarFotoCompartilhada)
+        }
         if (png) {
-          await mkdir(await seguro(...partesDados(base), configAtual().pastas.retratos), { recursive: true })
+          await mkdir(dirname(retrato), { recursive: true })
           const tmp = retrato + '.' + randomUUID() + '.tmp'
           await writeFile(tmp, png, { flag: 'wx' })
           try { await rename(tmp, retrato) } catch (e) { await unlink(tmp).catch(() => {}); throw e }

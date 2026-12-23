@@ -37,6 +37,9 @@ export const partesDados = (base: string): [string, ...string[]] =>
 /** Path parts for `id`'s portrait, passed to `seguro(...partes)`: starts at `base` (or config dir) and walks each segment. */
 export const partesRetrato = (base: string, id: string): [string, ...string[]] =>
   [...partesDados(base), ...atual.pastas.retratos.split('/').filter(Boolean), id + atual.pastas.extensao]
+/** Portrait of a specialist in one group: `<retratos>/<group>/<id><ext>`. Bots keep the shared `<retratos>/<id><ext>` (a bot exists once). */
+export const partesRetratoGrupo = (base: string, lado: string, id: string): [string, ...string[]] =>
+  [...partesDados(base), ...atual.pastas.retratos.split('/').filter(Boolean), lado, id + atual.pastas.extensao]
 /** Filename of panel display overrides (name, emoji, role, group per card). */
 export const arquivoDoPainel = (): string => atual.pastas.painel
 

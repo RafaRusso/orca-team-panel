@@ -33,8 +33,10 @@ try { lado = localStorage.getItem('lado') || 'tudo'; modo = localStorage.getItem
 // Pixel art: images up to imagemPixelAte px wide render with nearest-neighbor scaling.
 document.addEventListener('load', (e) => { const i = e.target; if (i?.tagName === 'IMG' && i.classList.contains('retrato')) i.classList.toggle('px', (dados?.imagemPixelAte ?? 0) > 0 && i.naturalWidth > 0 && i.naturalWidth <= dados.imagemPixelAte) }, true)
 /** Worker photo, emoji, or initial letter. No images are bundled in the panel. */
+/** Photo cache key: a bot has one photo; a specialist has one per group (identity is group + id). */
+const fk = (m) => !m?.id ? '' : m.id === 'voce' || m.bot || !m.lado ? m.id : `/`
 function retrato(m) {
-  if (fotos[m.id]) return `<img class="retrato foto" src="${fotos[m.id]}" alt="">`
+  if (fotos[fk(m)]) return `<img class="retrato foto" src="${fotos[fk(m)]}" alt="">`
   return `<div class="retrato sem" aria-hidden="true">${t(m.emoji || m.nome[0])}</div>`
 }
 function horaTimestamp(ms) {
@@ -81,7 +83,7 @@ function cartaoBase(m) {
   const vivo = m.ativos.find((x) => !x.parado) ?? m.ativos[0]
   const pergunta = m.fluxo.find((x) => x.pergunta)
   const sit = situacao(m)
-  const nome = t((m.emoji && fotos[m.id] ? m.emoji + ' ' : '') + m.nome)
+  const nome = t((m.emoji && fotos[fk(m)] ? m.emoji + ' ' : '') + m.nome)
   const chave = `data-retrato data-id="${t(m.id)}" data-lado-de="${t(m.lado)}"`
   const esperando = sit === 'espera'
   const tag = m.bot ? ` <i class="tipo">${T.bot}</i>` : ''
@@ -266,7 +268,7 @@ function diz(s) { recado.textContent = s; clearTimeout(some); if (s) some = setT
 
 import { cadastro } from './cadastro.js'
 const iniciar = cadastro(api, (l) => dados?.membros?.find((m) => m.bot && m.lado === l)?.nome ?? '', (l) => nomeLado(l), async (id, l) => {
-  delete fotos[id]; delete chaves[id]
+  for (const k of [id, `/`]) { delete fotos[k]; delete chaves[k] }
   await atualiza(true)
   const alvo = vista.querySelector(`button[data-id="${CSS.escape(id)}"][data-lado-de="${l}"]`)
   alvo?.focus()
@@ -334,12 +336,13 @@ async function atualiza(forcar = false, relida = false) {
     if (quadro.ok) void lePerguntasBot(relida)
     if (quadro.ok) {
       if (tela.nome === 'equipe') desenha()
-      const chaveDe = new Map([...quadro.membros.map(m => [m.id, m.avatarChave ?? '']), ['voce', '']])
-      await Promise.all([...chaveDe].filter(([id, c]) => !(id in fotos) || chaves[id] !== c).map(async ([id, c]) => {
+      const chaveDe = new Map([...quadro.membros.map(m => [fk(m), m.avatarChave ?? '']), ['voce', '']])
+      await Promise.all([...chaveDe].filter(([k, c]) => !(k in fotos) || chaves[k] !== c).map(async ([k, c]) => {
         try {
-          const r = await api.plugin.request('equipe.foto', { id })
-          const url = r.dados ?? (r.grande ? await fotoGrande(api, id, r.grande) : null)
-          if (vez === sequencia) { fotos[id] = /^data:image\/(png|jpeg|webp);base64,[a-z0-9+/]+=*$/i.test(url) ? url : null; chaves[id] = c }
+          const [lado, id] = k.includes('/') ? k.split('/') : ['', k], alvo = { id, ...(lado ? { lado } : {}) }
+          const r = await api.plugin.request('equipe.foto', alvo)
+          const url = r.dados ?? (r.grande ? await fotoGrande(api, alvo, r.grande) : null)
+          if (vez === sequencia) { fotos[k] = /^data:image\/(png|jpeg|webp);base64,[a-z0-9+/]+=*$/i.test(url) ? url : null; chaves[k] = c }
         } catch { /* retry on next refresh */ }
       }))
       if (tela.nome === 'equipe') desenha()
@@ -408,7 +411,7 @@ document.addEventListener('click', async (e) => {
     else if ('configurar' in d) await abreAssistente()
     else if ('atualizar' in d) await relerTudo()
     else if (d.novoGrupo) editor.abreGrupo(d.novoGrupo)
-    else if (d.editar) { const m = dados.membros.find((x) => x.id === d.editar && x.lado === d.ladoDe); if (m) editor.abreMembro(m, nomesGrupos(m.lado), 'nome', fotos[m.id] ?? null) }
+    else if (d.editar) { const m = dados.membros.find((x) => x.id === d.editar && x.lado === d.ladoDe); if (m) editor.abreMembro(m, nomesGrupos(m.lado), 'nome', fotos[fk(m)] ?? null) }
     else if (d.modo) { modo = d.modo; tela = { nome: 'equipe' }; try { localStorage.setItem('modo', modo) } catch { /* ignore */ } desenha() }
     else if (d.lado) { lado = d.lado; tela = { nome: 'equipe' }; try { localStorage.setItem('lado', lado) } catch { /* ignore */ } desenha() }
     else if (d.volta === 'equipe') { const m = tela.m; tela = { nome: 'equipe' }; desenha(); if (m) vista.querySelector(`button[data-id="${CSS.escape(m.id)}"][data-lado-de="${m.lado}"]`)?.focus(); atualiza() }
@@ -442,7 +445,7 @@ async function relerTudo() {
 }
 
 const editor = edicao(api, nomeLado, async (id, l) => {
-  if (id) { delete fotos[id]; delete chaves[id] }
+  if (id) for (const k of [id, `/`]) { delete fotos[k]; delete chaves[k] }
   ultimoHtml = ''
   await atualiza(true)
   if (id && tela.nome === 'membro') await abreMembro(id, l)
@@ -462,7 +465,7 @@ function abreMenu(x, y, itens, alvo) {
 function acaoMenu(a) {
   const alvo = alvoMenu; fechaMenu()
   if (!alvo) return
-  if (a === 'editar' || a === 'mover') editor.abreMembro(alvo.m, nomesGrupos(alvo.m.lado), a === 'mover' ? 'grupo' : 'nome', fotos[alvo.m.id] ?? null)
+  if (a === 'editar' || a === 'mover') editor.abreMembro(alvo.m, nomesGrupos(alvo.m.lado), a === 'mover' ? 'grupo' : 'nome', fotos[fk(alvo.m)] ?? null)
   else if (a === 'renomear-grupo') editor.abreGrupo(alvo.lado, alvo.grupo)
   else if (a === 'novo-grupo') editor.abreGrupo(alvo.lado)
 }

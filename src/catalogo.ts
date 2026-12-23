@@ -42,7 +42,7 @@ const espec = (e: (typeof ESPECIALISTAS)[number], grupo: string, loc: Locale): E
 
 /**
  * Starting point for a preset (without folder, user name or default group, which the person sets).
- * `completa`: two groups, seven bots, the six specialists in the work group. `minima`: one group, one orchestrator.
+ * `completa`: two groups, seven bots, the six specialists in each group. `minima`: one group, one orchestrator.
  * `personalizada`: one empty group for the person to fill in.
  */
 export function entradaDoPreset(preset: PresetId, loc: Locale): Omit<SetupEntrada, 'base' | 'usuario' | 'grupoPadrao'> {
@@ -52,8 +52,8 @@ export function entradaDoPreset(preset: PresetId, loc: Locale): Omit<SetupEntrad
     return {
       ...base, grupos,
       bots: BOTS_COMPLETA.map((b): BotSetup => ({ nome: b.nome, grupo: grupos[b.grupo].id, agente: '', faz: b.faz[loc] })),
-      // A specialist id is unique across groups in this plugin (persona, memory and portrait are keyed by id), so the catalog goes to the work group.
-      especialistas: ESPECIALISTAS.map((e) => espec(e, grupos[1].id, loc)),
+      // A specialist is identified by (group, id): each group gets its own copy, with its own persona and memory.
+      especialistas: grupos.flatMap((g) => ESPECIALISTAS.map((e) => espec(e, g.id, loc))),
       skills: [{ id: 'memoria-viva', modo: 'atalho' }, { id: 'chamar', modo: 'atalho' }],
       regras: REGRAS_COMPLETA.map((id) => ({ id }))
     }

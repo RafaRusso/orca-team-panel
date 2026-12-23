@@ -156,8 +156,9 @@ export function iniciar(orca: OrcaWorkerApi, baseFixa?: string, dep: Partial<Dep
     if (!a) { try { rastro.log(`clique: ${rastro.passos.join(' ')} ramo=nao-abriu`) } catch { /* log only */ } return { aberto: null, motivo: t(localeAtual()).agenteNaoAtivo } }
     return abreChat(orca, a, rastro)
   })
-  trata('equipe.foto', async ({ id }) => fotoInfo(id, dep.casa, base))
-  trata('equipe.foto.parte', async ({ id, i }) => (await fotoPedaco(id, i, dep.casa, base)) ?? { b64: '', bytes: 0 })
+  const ladoFoto = (l: unknown) => typeof l === 'string' && /^[a-z0-9-]{1,40}$/.test(l) ? l : undefined
+  trata('equipe.foto', async ({ id, lado }) => fotoInfo(id, dep.casa, base, undefined, ladoFoto(lado)))
+  trata('equipe.foto.parte', async ({ id, i, lado }) => (await fotoPedaco(id, i, dep.casa, base, undefined, ladoFoto(lado))) ?? { b64: '', bytes: 0 })
 
   // IDE locale synchronization from panel (`window.orca.locale`) -> worker + persistent storage.
   trata('equipe.idioma', async (x?: { locale?: string }): Promise<{ locale: Locale }> => {

@@ -102,8 +102,8 @@ declare module 'orca' {
     'equipe.abrirAgente': { input: { id: string }; output: Abertura }
     'equipe.conversa': { input: { lado?: string; id?: string; arquivo?: string; agente?: string }; output: Conversa }
     'equipe.criar': { input: Novo; output: { ok: boolean; id?: string; erro?: string } }
-    'equipe.foto': { input: { id: string }; output: { dados: string | null; grande?: { tipo: string; bytes: number; pedacos: number } } }
-    'equipe.foto.parte': { input: { id: string; i: number }; output: { b64: string; bytes: number } }
+    'equipe.foto': { input: { id: string; lado?: string }; output: { dados: string | null; grande?: { tipo: string; bytes: number; pedacos: number } } }
+    'equipe.foto.parte': { input: { id: string; i: number; lado?: string }; output: { b64: string; bytes: number } }
     'equipe.atualizar': { output: Quadro }
     'equipe.editar': { input: Edicao; output: { ok: boolean; erro?: string } }
     'equipe.grupo': { input: { lado: string; de?: string; para: string }; output: { ok: boolean; erro?: string } }

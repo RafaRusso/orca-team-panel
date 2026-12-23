@@ -13,12 +13,13 @@ export function juntaPedacos(partes, bytesEsperados) {
 }
 
 /** Pede os pedaços de `id`, junta e devolve uma Data URL pequena (WebP, até `fotoGrandeLado` px). Devolve null se não der (o painel usa emoji ou inicial). */
-export async function fotoGrande(api, id, grande) {
+export async function fotoGrande(api, alvo, grande) {
+  const quem = typeof alvo === 'string' ? { id: alvo } : alvo
   try {
     if (!['png', 'jpeg', 'webp'].includes(grande?.tipo)) return null
     const partes = []
     for (let i = 0; i < grande.pedacos; i++) {
-      const r = await api.plugin.request('equipe.foto.parte', { id, i })
+      const r = await api.plugin.request('equipe.foto.parte', { ...quem, i })
       if (r.bytes !== grande.bytes || !r.b64) return null // a imagem mudou: a próxima leitura tenta de novo
       partes.push(r.b64)
     }

@@ -47,7 +47,7 @@ export function validaEntrada(bruto: unknown): SetupEntrada {
     }
     return { id, nome, grupo: String(x.grupo), funcao: campo(x.funcao, 100, 'role'), quando: campo(x.quando, 400, 'call when'), contexto: typeof x.contexto === 'string' && x.contexto.trim() && x.contexto.length <= 5000 && !x.contexto.includes('\0') ? x.contexto.trim() : (() => { throw new Error(cat.setupCampoInvalido('context')) })() }
   })
-  if (new Set(especialistas.map((x) => x.id)).size !== especialistas.length) throw new Error(cat.setupEspecialistaRepetido)
+  if (new Set(especialistas.map((x) => `${x.grupo}/${x.id}`)).size !== especialistas.length) throw new Error(cat.setupEspecialistaRepetido)
   const skills = (Array.isArray(e.skills) ? e.skills : []).filter((s) => SKILLS.includes(s?.id as never)).map((s) => ({ id: s.id, modo: s.modo === 'copia' ? 'copia' as const : 'atalho' as const }))
   const regras = (Array.isArray(e.regras) ? e.regras : []).filter((r) => REGRA_IDS.includes(r?.id as RegraId))
     .map((r) => ({ id: r.id, ...(typeof r.texto === 'string' && r.texto !== '' ? { texto: r.texto } : {}) }))
