@@ -8,9 +8,9 @@ import { seguro } from './criar'
 import { traduzErroDeDisco } from './erros'
 import { normalizaTagLocale, resolveLocale, t } from './i18n'
 import { mudarLadoDoBot } from './ladobot'
-import type { EstadoBotSetup, ItemResultado, PresetId, SetupEntrada } from './protocol'
+import type { EstadoBotSetup, ItemResultado, PresetId, RegraId, SetupEntrada } from './protocol'
 import { aplicarEspecialistas, aplicarPasta, configDoSetup, montaPlano, regrasAplicaveis, validaEntrada } from './setup'
-import { blocoSoul, textoDaSkill } from './modelos-setup'
+import { blocoSoul, exigeTexto, REGRAS, textoDaSkill, textoPadraoDaRegra } from './modelos-setup'
 import { copiarSkill } from './skillbot'
 import { desfazerSoul, escreverSoul, previaSoul } from './soulbot'
 
@@ -168,5 +168,13 @@ export function criaSetup(d: DepsSetup) {
     } catch (err) { return { ok: false, erro: msg(err, cat.setupNaoGravou), restaurado: false } }
   }
 
-  return { preset, plano, aplicar, bots, previa, completar, desfazer }
+  /** Default text of every rule, for the rules screen (preview and edit). Pure. */
+  function regras(x?: { entrada?: unknown }) {
+    try {
+      const e = validaEntrada(x?.entrada)
+      return { ok: true, regras: (Object.keys(REGRAS) as RegraId[]).map((id) => ({ id, titulo: REGRAS[id].titulo[e.locale], texto: textoPadraoDaRegra(id, e, e.grupos[0]), exige: exigeTexto(id, e.locale) })) }
+    } catch (err) { return { ok: false, erro: msg(err, t(localeAtual()).setupNaoGravou), regras: [] } }
+  }
+
+  return { preset, plano, aplicar, bots, previa, completar, desfazer, regras }
 }

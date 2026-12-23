@@ -18,7 +18,10 @@ export function ofertaValida(e: SetupEntrada, b: BotSetup, agentePadrao: string)
   if (!faz || faz.length > MAX_FAZ || PERIGOSO.test(faz)) throw new Error(cat.setupCampoInvalido('purpose'))
   const agente = (typeof b.agente === 'string' ? b.agente.trim() : '') || agentePadrao
   if (agente && !AGENTE.test(agente)) throw new Error(cat.setupCampoInvalido('agent'))
-  if (!e.grupos.some((g) => g.id === b.grupo)) throw new Error(cat.setupGruposInvalidos)
+  const g = e.grupos.find((x) => x.id === b.grupo)
+  if (!g) throw new Error(cat.setupGruposInvalidos)
+  if (PERIGOSO.test(g.nome)) throw new Error(cat.setupCampoInvalido(g.nome))
+  if (PERIGOSO.test(e.base.replace(/\\/g, '/'))) throw new Error(cat.setupBaseInvalida)
   const proposito = propositoDoBot(e, { nome, grupo: b.grupo, agente, faz })
   if (proposito.length > MAX_PROPOSITO || PERIGOSO.test(proposito)) throw new Error(cat.setupBaseInvalida)
   return { nome, grupo: b.grupo, agente, faz }

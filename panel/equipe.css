@@ -157,3 +157,13 @@ dialog [role=alert] { color: var(--falta) }
 .resp-livre { display: block; margin: 12px 0 8px } .resp-livre textarea { display: block; width: 100%; margin-top: 4px; padding: 8px; box-sizing: border-box; border: 1px solid var(--borda); border-radius: 8px; background: var(--fundo); color: var(--texto); font: inherit }
 .resp-previa { margin: 4px 0; padding: 8px; border: 1px dashed var(--fraco); border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px var(--orca-font-mono, monospace) }
 .ok { border: 1px solid var(--vivo); border-radius: 10px; padding: 12px }
+/* Team setup (panel/setup.js) */
+.su h2 { margin: 8px 0 } .su h3 { margin: 16px 0 6px }
+.su-topo { display: flex; gap: 8px; align-items: center; justify-content: space-between }
+.su-opcoes { display: grid; gap: 8px; margin: 10px 0 }
+.su-linha { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin: 8px 0; padding: 8px; border: 1px solid var(--borda); border-radius: 8px }
+.su-linha label, .su-campo { display: flex; flex-direction: column; gap: 2px; font-size: 12px; min-width: 120px } .su-linha .su-largo { flex: 1 1 260px }
+.su input, .su select, .su textarea { padding: 6px 8px; border: 1px solid var(--borda); border-radius: 6px; background: var(--fundo); color: var(--texto); font: inherit }
+.su-campo input { width: 100%; box-sizing: border-box } .su-texto { width: 100%; box-sizing: border-box; font: 12px var(--orca-font-mono, monospace) }
+.su-lista { margin: 4px 0; padding-left: 18px; overflow-wrap: anywhere } .su-lista code { font-size: 12px }
+.su-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; padding-top: 10px; border-top: 1px solid var(--borda) }.su .linha-check { display: flex; gap: 8px; align-items: center; margin: 6px 0 } .su .linha-check input { width: auto; margin: 0 }

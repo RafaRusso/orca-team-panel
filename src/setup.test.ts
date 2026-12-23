@@ -113,6 +113,8 @@ test('setup offers: one-line commands with safe quoting, existing bots skipped, 
   assert.throws(ruim({ agente: 'claude; rm' }), /Check|Confira/)
   assert.throws(() => ofertasDoPlano({ ...e, bots: [{ nome: 'Ana', grupo: 'pessoal', agente: '', faz: 'x' }, { nome: 'ana', grupo: 'trabalho', agente: '', faz: 'y' }] }, [], ''), /Dois bots|Two bots/)
   assert.throws(() => ofertasDoPlano({ ...e, base: "/tmp/it's" }, [], ''), /comandos|commands/)
+  assert.doesNotThrow(() => ofertasDoPlano({ ...e, base: 'C:\\Users\\ana\\Team' }, [], ''), 'Windows paths are written with forward slashes')
+  assert.throws(() => ofertasDoPlano({ ...e, grupos: [{ ...e.grupos[0], nome: 'Say "hi"' }, e.grupos[1]] }, [], ''), /Confira|Check/)
   assert.equal(promptDasOfertas(ofertasDoPlano(e, e.bots.map((b) => b.nome), ''), 'en'), '', 'nothing to offer: empty prompt')
 })
 
@@ -277,4 +279,11 @@ test('manifest: no new capability; grants match 1.1.1', async () => {
   const man = JSON.parse(await readFile(join(process.cwd(), 'orca-plugin.json'), 'utf8'))
   assert.equal(man.execution, 'trusted-worker')
   assert.deepEqual(man.capabilities.map((c: any) => c.kind).sort(), ['notifications:show', 'storage:own', 'workspace:read', 'workspace:write'])
+})
+
+test('bridge size: the largest plan (Complete, PT-BR, long folder path) stays well under the 60 KB bridge limit', async () => {
+  const base = (process.platform === 'win32' ? 'C:/' : '/') + 'a-very-long-folder-name/'.repeat(10) + 'Equipe'
+  const p = await montaPlano(entrada('completa', 'pt-BR', base))
+  const tam = Buffer.byteLength(JSON.stringify({ ok: true, plano: p }))
+  assert.ok(tam < 50_000, `plan size ${tam}`)
 })
