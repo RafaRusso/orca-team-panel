@@ -183,6 +183,28 @@ export async function desfazerSoul(b: BotOrca, raiz = pastaDosBots(), dir?: stri
   return { alvo, estado: 'criado' }
 }
 
+/**
+ * Restores the SOUL from the backup taken before Team Panel's last write, when the SOUL is still exactly as that write left it.
+ * Used to undo an update (the previous block comes back). The record then describes the restored SOUL.
+ */
+export async function restaurarSoul(b: BotOrca, raiz = pastaDosBots(), dir?: string): Promise<ItemResultado> {
+  const alvo = 'SOUL.md'
+  const s = await seguroBot(b, raiz)
+  if (!s.ok) return { alvo, estado: 'bloqueado', motivo: s.motivo }
+  const reg = await lerRegistro(b.uuid, dir)
+  if (!reg?.hashDepois || !reg.backup) return { alvo, estado: 'bloqueado', motivo: 'sem-registro' }
+  const bytes = await readFile(s.soul), atual = lerUtf8(bytes)
+  if (atual === null) return { alvo, estado: 'bloqueado', motivo: 'nao-utf8' }
+  if (sha(atual) !== reg.hashDepois) return { alvo, estado: 'bloqueado', motivo: 'mudou-fora' }
+  const antes = await readFile(reg.backup, 'utf8').catch(() => null)
+  if (antes === null) return { alvo, estado: 'bloqueado', motivo: 'sem-registro' }
+  const r = await troca(s, bytes, antes)
+  if (r) return { alvo, estado: 'bloqueado', motivo: r }
+  const bl = blocoDe(antes)
+  await gravarRegistro(b.uuid, bl ? { hashBloco: sha(bl.conteudo.replace(/\r\n/g, '\n')), backup: '', hashDepois: sha(antes) } : null, dir)
+  return { alvo, estado: 'criado' }
+}
+
 /** Atomic replace: tmp with an unpredictable name and the same permissions as the SOUL, re-read, rename. Returns a reason when refused. */
 async function troca(s: { pasta: string; soul: string }, lido: Buffer, novo: string, falhas: Falhas = {}): Promise<Motivo | null> {
   const modo = ((await stat(s.soul)).mode & 0o777) || 0o600

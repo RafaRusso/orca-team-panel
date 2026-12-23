@@ -133,6 +133,10 @@ export type Catalogo = {
   setupBotForaDoPlano: string
   skillOutraOrigem: string
   skillAtualizada: string
+  manutSkillEditada: (lado: string) => string
+  manutIndisponivel: string
+  manutSemPermissao: string
+  manutNadaADesfazer: string
   setupBotSemGrupo: (bot: string, grupo: string) => string
   setupBotAindaNao: string
   setupSemPermissao: string
@@ -370,6 +374,10 @@ const EN: Catalogo = {
   setupBotForaDoPlano: 'This bot is not in the plan.',
   skillOutraOrigem: 'a skill with this name already exists there and was not installed by Team Panel: left as it is',
   skillAtualizada: 'updated (installed earlier by Team Panel)',
+  manutSkillEditada: (lado) => `you edited this skill, so it was kept; the new text goes next to it in ${lado}`,
+  manutIndisponivel: 'There is no team set up by Configure to update (team folder and kit-instalado.json not found).',
+  manutSemPermissao: 'not updated: you did not tick this bot',
+  manutNadaADesfazer: 'There is no update to undo.',
   setupBotSemGrupo: (bot, grupo) => `The bot "${bot}" is in the group "${grupo}", which is not in the list of groups. Choose one of the groups for it.`,
   setupBotAindaNao: 'This bot does not exist in Orca yet. Accept its card first.',
   setupSemPermissao: 'Tick the permission box for this bot first.',
@@ -611,6 +619,10 @@ const PT_BR: Catalogo = {
   setupBotForaDoPlano: 'Este bot não está no plano.',
   skillOutraOrigem: 'já existe ali uma skill com este nome que não foi instalada pelo Team Panel: ficou como está',
   skillAtualizada: 'atualizada (instalada antes pelo Team Panel)',
+  manutSkillEditada: (lado) => `você editou esta skill, então ela ficou como está; o texto novo vai ao lado, em ${lado}`,
+  manutIndisponivel: 'Não há equipe montada pelo Configurar para atualizar (pasta da equipe e kit-instalado.json não encontrados).',
+  manutSemPermissao: 'não atualizada: você não marcou este bot',
+  manutNadaADesfazer: 'Não há atualização para desfazer.',
   setupBotSemGrupo: (bot, grupo) => `O bot "${bot}" está no grupo "${grupo}", que não está na lista de grupos. Escolha um dos grupos para ele.`,
   setupBotAindaNao: 'Este bot ainda não existe no Orca. Aceite o cartão dele primeiro.',
   setupSemPermissao: 'Marque primeiro a caixa de permissão deste bot.',

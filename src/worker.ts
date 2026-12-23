@@ -201,6 +201,10 @@ export function iniciar(orca: OrcaWorkerApi, baseFixa?: string, dep: Partial<Dep
   trata('equipe.setup.desfazer', (x) => setup.desfazer(x))
   trata('equipe.setup.regras', (x) => setup.regras(x))
   trata('equipe.setup.desfazerSkills', () => setup.desfazerSkills())
+  trata('equipe.manutencao.estado', () => setup.manutencaoEstado())
+  trata('equipe.manutencao.plano', async () => { const r = await setup.manutencaoPlano(); return r })
+  trata('equipe.manutencao.aplicar', async (x) => { const r = await setup.manutencaoAplicar(x); if (r.ok) { limpaCache() } return r })
+  trata('equipe.manutencao.desfazer', () => setup.manutencaoDesfazer())
   trata('equipe.bot.lado', async (x?: { id?: unknown; lado?: unknown }) => {
     await bots()
     const r = await mudarLadoDoBot(x ?? {})

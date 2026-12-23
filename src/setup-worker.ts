@@ -11,6 +11,7 @@ import { mudarLadoDoBot } from './ladobot'
 import type { EstadoBotSetup, ItemResultado, PresetId, RegraId, SetupEntrada } from './protocol'
 import { aplicarEspecialistas, aplicarPasta, configDoSetup, montaPlano, planoGlobais, regrasAplicaveis, validaEntrada } from './setup'
 import { desfazerSkillsGlobais, destinosDeSkills, instalarSkillsGlobais } from './skillsglobais'
+import { aplicarManutencao, desfazerManutencao, estadoManutencao, gravarEntradaSalva, paraPainel, planoManutencao } from './manutencao'
 import { blocoSoul, exigeTexto, REGRAS, textoDaSkill, textoPadraoDaRegra } from './modelos-setup'
 import { copiarSkill } from './skillbot'
 import { desfazerSoul, escreverSoul, previaDesfazer, previaSoul } from './soulbot'
@@ -80,6 +81,7 @@ export function criaSetup(d: DepsSetup) {
     for (const b of e.bots) { const id = Object.keys(NOME_BOT).find((k) => NOME_BOT[k].toLowerCase() === String(b.nome).trim().toLowerCase()); if (id) nova.bots[id] = b.grupo }
     try { await gravarConfig(nova) } catch (err) { return { ok: false, erro: err instanceof ConfigIlegivel ? err.message : traduzErroDeDisco(err) ?? cat.configNaoGravou, resultado } }
     definirConfig(nova)
+    await gravarEntradaSalva(e).catch(() => d.log('setup: escolhas nao gravadas'))
     for (const id of Object.keys(nova.bots)) if (Object.hasOwn(BOTS, id)) BOTS[id] = nova.bots[id]
     d.aoGravar(nova.baseDir)
     resultado.push(...await aplicarEspecialistas(e).catch((err) => [{ alvo: 'personas', estado: 'erro' as const, motivo: msg(err, cat.setupNaoGravou) }]))
@@ -193,5 +195,20 @@ export function criaSetup(d: DepsSetup) {
     try { return { ok: true, ...(await desfazerSkillsGlobais()) } } catch (err) { return { ok: false, erro: msg(err, t(localeAtual()).setupNaoGravou), removidos: 0, mantidos: 0 } }
   }
 
-  return { preset, plano, aplicar, bots, previa, completar, desfazer, regras, desfazerSkills }
+  /** "Update skills and rules" (maintenance, outside the assistant). */
+  async function manutencaoEstado() { try { return { ok: true, ...(await estadoManutencao()) } } catch { return { ok: true, disponivel: false, novo: false } } }
+  async function manutencaoPlano() {
+    const cat = t(localeAtual())
+    try {
+      await d.atualizaBots()
+      const p = await planoManutencao(d.lerOrca)
+      return p ? { ok: true, hash: p.hash, itens: paraPainel(p.itens) } : { ok: false, erro: cat.manutIndisponivel, hash: '', itens: [] }
+    } catch (err) { return { ok: false, erro: msg(err, cat.setupNaoGravou), hash: '', itens: [] } }
+  }
+  async function manutencaoAplicar(x?: { hash?: unknown; souls?: unknown }) {
+    try { await d.atualizaBots(); const r = await aplicarManutencao(d.lerOrca, x?.hash, x?.souls); if (r.ok) d.log('manutencao: aplicada'); return r } catch (err) { d.log('manutencao: falhou'); return { ok: false, erro: msg(err, t(localeAtual()).setupNaoGravou), resultado: [] } }
+  }
+  async function manutencaoDesfazer() { try { return await desfazerManutencao() } catch (err) { return { ok: false, erro: msg(err, t(localeAtual()).setupNaoGravou), restaurados: 0, mantidos: 0 } } }
+
+  return { preset, plano, aplicar, bots, previa, completar, desfazer, regras, desfazerSkills, manutencaoEstado, manutencaoPlano, manutencaoAplicar, manutencaoDesfazer }
 }

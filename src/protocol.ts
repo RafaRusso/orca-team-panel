@@ -94,6 +94,10 @@ declare module 'orca' {
     'equipe.setup.previa': { input: { entrada: SetupEntrada; bot: string }; output: { ok: boolean; erro?: string; estado?: 'novo' | 'igual' | 'bloqueado'; motivo?: string; antes?: string; depois?: string; hash?: string; bloco?: string } }
     'equipe.setup.completar': { input: { entrada: SetupEntrada; bot: string; hashPrevia: string; permitido: boolean }; output: { ok: boolean; erro?: string; resultado: ItemResultado[] } }
     'equipe.setup.regras': { input: { entrada: SetupEntrada }; output: { ok: boolean; erro?: string; regras: RegraPrevia[] } }
+    'equipe.manutencao.estado': { output: { ok: boolean; disponivel: boolean; novo: boolean } }
+    'equipe.manutencao.plano': { output: { ok: boolean; erro?: string; hash: string; itens: { tipo: 'skill' | 'skill-global' | 'soul'; alvo: string; estado: 'novo' | 'atualizar' | 'igual' | 'editada' | 'pular' | 'bloqueado'; motivo?: string; bot?: string; previa?: string; textoNovo?: string; hash?: string }[] } }
+    'equipe.manutencao.aplicar': { input: { hash: string; souls: string[] }; output: { ok: boolean; erro?: string; resultado: ItemResultado[] } }
+    'equipe.manutencao.desfazer': { output: { ok: boolean; erro?: string; restaurados: number; mantidos: number } }
     'equipe.setup.desfazerSkills': { output: { ok: boolean; erro?: string; removidos: number; mantidos: number } }
     'equipe.setup.desfazer': { input: { bot: string; hashPrevia?: string }; output: { ok: boolean; erro?: string; restaurado: boolean; previa?: { depois: string; hash: string } } }
     'equipe.bot.lado': { input: { id: string; lado: string }; output: { ok: boolean; erro?: string } }
