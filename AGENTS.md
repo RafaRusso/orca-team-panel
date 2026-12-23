@@ -28,6 +28,7 @@ Guide for contributors and AI agents working on this Orca plugin. Read before ed
 | Pure Markdown parser/editor for `equipe.md` | `src/equipemd.ts` |
 | Panel display overrides (`painel.json`) | `src/painel.ts` |
 | Conversation reader (`orca agent read`) & workspace focus | `src/conversa.ts`, `src/abrir.ts` |
+| Pending bot questions (`orca bot item list`) & direct reply (`orca agent send`) | `src/perguntas.ts`, `orcaEnvia` in `src/agentes.ts`, `panel/resposta.js` |
 | Worker ↔ Panel protocol types | `src/protocol.ts` |
 | Worker request handlers & lifecycle | `src/worker.ts` |
 | Panel UI, flow, groups, dialogs & styles | `panel/*` |
@@ -65,10 +66,13 @@ Tests run in temporary directories using `TEAM_PANEL_CONFIG_DIR` / `EQUIPE_CONFI
 - `.equipe-criar.lock` (`comTrava` in `src/editar.ts`, `criar` in `src/criar.ts`): prevents concurrent mutations.
 - `lerPainelSeguro()` in `src/painel.ts`: failed reads never silently become empty state.
 - `capabilities` in `orca-plugin.json`: keep minimal, never add network access.
+- `responder()` in `src/perguntas.ts`: re-reads the item from Orca and takes the chat id from there (never from the panel), requires status `needs-you`, validates the text, passes it as one `--text` argument without a shell, and never logs it. The panel shows the exact text before sending and sends only on click.
 
 ## What the plugin executes and reads
 
-- **Orca CLI (read-only):** `bot list --json`, `agent list --json`, `agent read`. Binary resolution order (`src/agentes.ts`): `ORCA_CLI_COMMAND` env var, then OS-specific paths (`orca.exe` on Windows, `Orca.app/.../orca` on macOS, `orca-ide` on Linux — never falling back to bare `orca` on Linux to avoid GNOME Orca screen reader).
+- **Orca CLI (read):** `bot list --json`, `bot item list --bot <name> --status needs-you --json`, `agent list --json`, `agent read`.
+- **Orca CLI (write, one command):** `agent send --id orca_session_id:<chat> --text <reply> --json` (`orcaEnvia` in `src/agentes.ts`), only on the panel's explicit `equipe.responder` request after the person clicks Send.
+- **Binary resolution** for both, in order (`src/agentes.ts`): `ORCA_CLI_COMMAND` env var, then OS-specific paths (`orca.exe` on Windows, `Orca.app/.../orca` on macOS, `orca-ide` on Linux — never falling back to bare `orca` on Linux to avoid GNOME Orca screen reader).
 - **Orca bot directory (`~/.orca/bots/<bot>`):** read-only (`bot.json`, `avatar.png`/`.jpg`, `SOUL.md`, `AGENTS.md`).
 - **Orca mascot assets:** read-only from the local Orca installation when present; falls back silently to emoji/initial if absent.
 - **Writable locations:** `~/.orca-team-panel` (or `TEAM_PANEL_CONFIG_DIR` / `EQUIPE_CONFIG_DIR`) and the optional user-selected team folder.
