@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2.0
+
+The whole team setup now happens inside **Configure**.
+
+- **Set up my team (step by step):** presets **Complete** (two groups, seven bots including a generic routine companion, six specialists in each group, the work log and call skills, and the main rules), **Minimal** (one group, one bot) and **Custom**. Then the team folder (or none), groups (1 to 8), bots (name, group, agent, one line of purpose; the default agent is the one Orca marks as default, else the first installed), specialists from a neutral catalog, skills (pointer by default, optional copy) and rules, each with an editable preview.
+- **Review, then Apply:** nothing is written while you navigate. The review lists every folder and file (new or kept), every bot to offer (or already existing), and each bot's SOUL block. Apply re-checks the reviewed plan by hash, prepares the team folder first (preflight; only new files) and saves the configuration only when that worked.
+- **Create the bots:** one prompt with an `orca bot create --offer` per bot to paste into any agent chat. Accepted bots are detected by polling `orca bot list` every 3 s for up to 15 min, confirmed by `bot.json` id, and put in their group in the panel at once. Text that would break the commands (apostrophes, quotes, backticks, dollar signs, backslashes, line breaks) is refused with a clear message; Windows paths are written with forward slashes.
+- **Complete the bots (writes to the bot folder, with permission):** per bot, a permission box (unticked by default, cleared when the plan changes) and the exact final `SOUL.md`. The marked block goes before `## How I work` or `## Never`, only into Orca's original SOUL or Team Panel's own untouched block; owner-edited SOULs are left alone and the panel gives the text to paste. Atomic write, backup in `~/.orca-team-panel/backups/bots/<id>/`, and Undo. Skills are pointers in the SOUL block to `<team folder>/skills/`; copying into the bot's `skills/` is optional and never overwrites.
+- **Organize the sidebar:** a manual checklist per group, since Orca has no API for bot folders.
+- **Specialists in each group:** a specialist is identified by group and id, so the same one can live in several groups with its own persona, memory, work log, portrait and panel overrides. Portraits saved before 1.2.0 keep working as a fallback; removing such a shared portrait from one group while another group still uses it is refused with a clear message.
+- **Permissions:** no new capability and no network; the update keeps the existing approval. What the plugin can now write in a bot folder is listed in the README and AGENTS.md.
+- **Verified with a real bot:** the offer card appears in the chat that ran the command; a kiro bot follows the marked SOUL block; `orca bot set` (agent change) did not rewrite the SOUL. **Not verified:** a restart of Orca, and whether claude or codex read skills copied into the bot folder (kiro did not). The final "test entry" step of the spec is not in this version.
+
 ## 1.1.1
 
 Bots and sides, plus a correction to the 1.1.0 notes.

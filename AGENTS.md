@@ -30,6 +30,14 @@ Guide for contributors and AI agents working on this Orca plugin. Read before ed
 | Conversation reader (`orca agent read`) & workspace focus | `src/conversa.ts`, `src/abrir.ts` |
 | Board size cap and last-good-board fallback | `src/limites.ts` (`encolheQuadro`), `comPrazo` in `src/worker.ts`, `TEMPOS.quadroPrazo` |
 | Assign a bot to a side (`config.bots`, `sem` = No side) | `src/ladobot.ts` (`mudarLadoDoBot`), `equipe.bot.lado`, `ladoDoBot` in `src/bots.ts` |
+| Team setup: catalog and presets | `src/catalogo.ts` |
+| Team setup: versioned EN/PT templates (AGENTS, skills, rules, SOUL block, bot purpose) | `src/modelos-setup.ts` |
+| Team setup: input validation, pure plan with hash, apply to the team folder (preflight, `wx`) | `src/setup.ts` |
+| Team setup: one prompt with every `orca bot create --offer` | `src/ofertas.ts` |
+| Team setup: accept detection by polling `orca bot list`, `setup-bots.json` | `src/acompanhar.ts` |
+| Team setup: SOUL block write, backup and undo; optional skill copy into the bot | `src/soulbot.ts`, `src/skillbot.ts` |
+| Team setup: worker requests (`equipe.setup.*`) | `src/setup-worker.ts` |
+| Team setup: screens and texts | `panel/setup.js`, `panel/textos-setup.js` |
 | Optional work log skill (`<team folder>/skills/memoria-viva/SKILL.md`) | `src/skill.ts` (`instalarSkill`, `modeloSkill`), `equipe.skill.instalar` |
 | Pending bot questions (`orca bot item list`) & direct reply (`orca agent send`) | `src/perguntas.ts`, `orcaEnvia` in `src/agentes.ts`, `panel/resposta.js` |
 | Worker ↔ Panel protocol types | `src/protocol.ts` |
@@ -70,6 +78,10 @@ Tests run in temporary directories using `TEAM_PANEL_CONFIG_DIR` / `EQUIPE_CONFI
 - `lerPainelSeguro()` in `src/painel.ts`: failed reads never silently become empty state.
 - `capabilities` in `orca-plugin.json`: keep minimal, never add network access.
 - Board to the panel (`montar` in `src/worker.ts`): always passes through `encolheQuadro` (under ~45 KB; the bridge limit is ~60 KB). Never let a list grow with the number of logs without a cap.
+- Specialist identity is (group, id): `criar` refuses a repeated id only in the same group; a specialist portrait is `<retratos>/<group>/<id>` with the pre-1.2.0 `<retratos>/<id>` as a fallback; bots keep one shared portrait.
+- `aplicarPasta()` in `src/setup.ts`: preflight first (nothing written if any target is blocked), then only `wx` writes through `seguro()`. `equipe.setup.aplicar` rebuilds the plan, requires the reviewed hash, and saves the configuration only after the folder is ready.
+- `escreverSoul()` in `src/soulbot.ts`: bot folder from `orca bot list` confirmed by `bot.json` id, no links; writes only Orca's original SOUL or one whose marked block is untouched since our last write; preview hash over current bytes and new text; tmp + re-read + rename; backup outside the bot folder; nothing of the SOUL is logged.
+- `src/ofertas.ts`: names, purposes, group names and the folder path in the offer commands never contain apostrophes, quotes, backticks, dollar signs, backslashes or line breaks.
 - `instalarSkill()` in `src/skill.ts`: validates the folder with `caminhoBaseValido`, requires it to exist and not be a symlink, writes through `seguro()` with `wx` (never overwrites). The Configure flow creates the team folder only after the person clicks Create folder.
 - `responder()` in `src/perguntas.ts`: re-reads the item from Orca and takes the chat id from there (never from the panel), requires status `needs-you`, validates the text, passes it as one `--text` argument without a shell, and never logs it. The panel shows the exact text before sending and sends only on click.
 
@@ -78,9 +90,9 @@ Tests run in temporary directories using `TEAM_PANEL_CONFIG_DIR` / `EQUIPE_CONFI
 - **Orca CLI (read):** `bot list --json`, `bot item list --bot <name> --status needs-you --json`, `agent list --json`, `agent read`.
 - **Orca CLI (write, one command):** `agent send --id orca_session_id:<chat> --text=<reply> --json` (`orcaEnvia` in `src/agentes.ts`), only on the panel's explicit `equipe.responder` request after the person clicks Send.
 - **Binary resolution** for both, in order (`src/agentes.ts`): `ORCA_CLI_COMMAND` env var, then OS-specific paths (`orca.exe` on Windows, `Orca.app/.../orca` on macOS, `orca-ide` on Linux — never falling back to bare `orca` on Linux to avoid GNOME Orca screen reader).
-- **Orca bot directory (`~/.orca/bots/<bot>`):** read-only (`bot.json`, `avatar.png`/`.jpg`, `SOUL.md`, `AGENTS.md`).
+- **Orca bot directory (`~/.orca/bots/<bot>`):** read (`bot.json`, `avatar.png`/`.jpg`, `SOUL.md`, `AGENTS.md`). The only write is `SOUL.md` (marked block) and, in copy mode, `skills/<skill>/SKILL.md`, both only from the team setup after the person's per-bot permission and the exact preview (`src/soulbot.ts`, `src/skillbot.ts`). Never `AGENTS.md`, `CLAUDE.md`, `bot.json`, `MEMORY.md`, `memory/`. Tests use `TEAM_PANEL_BOTS_DIR`.
 - **Orca mascot assets:** read-only from the local Orca installation when present; falls back silently to emoji/initial if absent.
-- **Writable locations:** `~/.orca-team-panel` (or `TEAM_PANEL_CONFIG_DIR` / `EQUIPE_CONFIG_DIR`) and the optional user-selected team folder.
+- **Writable locations:** `~/.orca-team-panel` (or `TEAM_PANEL_CONFIG_DIR` / `EQUIPE_CONFIG_DIR`: config, `setup-bots.json`, `backups/bots/<id>/`), the optional user-selected team folder, and a bot's `SOUL.md` as above.
 
 ## Work log format (optional)
 
