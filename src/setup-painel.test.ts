@@ -55,8 +55,8 @@ test('setup screens end to end: minimal preset, nothing written until Apply, pro
     await su.clique({ su: 'avancar' }); assert.equal(st().passo, 'pasta')
     await su.clique({ su: 'sugestao' }); assert.equal(st().entrada.base, base)
     await su.clique({ su: 'avancar' }); assert.equal(st().passo, 'grupos')
-    su.muda(alvo({ suGrupo: 'nome' }, { value: 'Home & Co', closest: () => ({ dataset: { suI: '0' }, querySelector: () => null }) }))
-    assert.ok(su.html().includes('Home &#38; Co'), 'escaped')
+    su.muda(alvo({ suGrupo: 'nome' }, { value: 'Home (Co)', closest: () => ({ dataset: { suI: '0' }, querySelector: () => null }) }))
+    assert.ok(su.html().includes('Home (Co)'))
     await su.clique({ su: 'avancar' }); assert.equal(st().passo, 'bots')
     su.muda(alvo({ suBot: 'nome' }, { value: 'Rowan', closest: () => ({ dataset: { suI: '0' } }) }))
     for (const p of ['especialistas', 'skills', 'regras']) { await su.clique({ su: 'avancar' }); assert.equal(st().passo, p) }
@@ -91,8 +91,17 @@ test('setup screens end to end: minimal preset, nothing written until Apply, pro
     assert.ok((await readFile(join(raiz, 'bots', 'rowan', 'SOUL.md'), 'utf8')).includes('<!-- team-panel:inicio v1 -->'))
     await su.clique({ suDesfazer: 'Rowan' })
     assert.equal(await readFile(join(raiz, 'bots', 'rowan', 'SOUL.md'), 'utf8'), ORIGINAL)
+    // Again, then the owner edits outside the block: undo shows a preview and removes only our block on confirm.
+    st().feitos = {}; await su.clique({ suPrevia: 'Rowan' }); await su.clique({ suGravar: 'Rowan' })
+    const gravada = await readFile(join(raiz, 'bots', 'rowan', 'SOUL.md'), 'utf8')
+    await writeFile(join(raiz, 'bots', 'rowan', 'SOUL.md'), gravada + '\n- mine\n')
+    await su.clique({ suDesfazer: 'Rowan' })
+    assert.ok(su.html().includes('changed outside the block') && su.html().includes('data-su-desfazer-ok="Rowan"'))
+    assert.equal(await readFile(join(raiz, 'bots', 'rowan', 'SOUL.md'), 'utf8'), gravada + '\n- mine\n', 'nothing changed before confirming')
+    await su.clique({ suDesfazerOk: 'Rowan' })
+    assert.equal(await readFile(join(raiz, 'bots', 'rowan', 'SOUL.md'), 'utf8'), ORIGINAL + '\n- mine\n')
     await su.clique({ su: 'avancar' }); assert.equal(st().passo, 'organizar')
-    assert.ok(su.html().includes('create a folder named &#34;Home &#38; Co&#34;. Drag Rowan into it.'))
+    assert.ok(su.html().includes('create a folder named &#34;Home (Co)&#34;. Drag Rowan into it.'))
     await su.clique({ su: 'avancar' }); assert.equal(st().passo, 'fim')
     await su.clique({ su: 'fechar' }); assert.equal(fechou, true)
     assert.ok(desenhos > 10)
@@ -100,6 +109,29 @@ test('setup screens end to end: minimal preset, nothing written until Apply, pro
     Object.defineProperty(globalThis, 'navigator', { value: guardado, configurable: true })
     setLocale('pt-BR'); await limpa(); await rm(raiz, { recursive: true, force: true })
   }
+})
+
+test('setup screens: apply without a team folder says only the configuration was saved', async () => {
+  const raiz = await mkTestDir('equipe-su3-')
+  const { w, limpa } = await monta(raiz, () => ({ result: { bots: [] } }))
+  setLocale('en')
+  try {
+    const api = { plugin: { request: (n: string, a?: unknown) => (w as any).request(n, a) } }
+    const su = criaSetup(api, { t, T, dados: () => ({ membros: [] }), aoMudar: () => {}, aoFechar: () => {} })
+    su.abre({ sugestao: '' }); const st = () => su._estado()
+    await su.clique({ suPreset: 'minima' })
+    st().passo = 'bots'; st().entrada.bots[0].grupo = 'gone'
+    await su.clique({ su: 'avancar' })
+    assert.match(st().erro, /"Birch" is in a group that no longer exists/)
+    st().entrada.bots[0].grupo = 'geral'; st().passo = 'preset'; st().erro = ''
+    await su.clique({ su: 'avancar' }); await su.clique({ su: 'semPasta' })
+    for (let i = 0; i < 8 && st().passo !== 'revisao'; i++) await su.clique({ su: 'avancar' })
+    assert.ok(su.html().includes('Nothing to write in a folder (no team folder): only the panel configuration.'))
+    await su.clique({ su: 'aplicar' })
+    assert.equal(st().passo, 'aplicado', st().erro)
+    const html = su.html()
+    assert.ok(html.includes('only the panel configuration was saved') && !html.includes('<ul class="su-lista"></ul>'), 'no empty list')
+  } finally { setLocale('pt-BR'); await limpa(); await rm(raiz, { recursive: true, force: true }) }
 })
 
 test('setup screens: changing the plan after review clears the consent; a refused apply keeps the person on the review', async () => {

@@ -96,9 +96,12 @@ export function criaSetup(api, { t, T, dados, aoMudar, aoFechar }) {
       delete st.previas[bot]
     } catch { st.feitos[bot] = { ok: false, erro: S().erroGeral } } finally { st.ocupado = false; aoMudar() }
   }
-  async function desfaz(bot) {
+  async function desfaz(bot, hash) {
     st.ocupado = true; aoMudar()
-    try { const r = await chama('equipe.setup.desfazer', { bot }); st.feitos[bot] = r.ok ? { ok: true, desfeito: true } : { ok: false, erro: r.erro } } catch { st.feitos[bot] = { ok: false, erro: S().erroGeral } } finally { st.ocupado = false; aoMudar() }
+    try {
+      const r = await chama('equipe.setup.desfazer', { bot, ...(hash ? { hashPrevia: hash } : {}) })
+      st.feitos[bot] = r.ok ? { ok: true, desfeito: true } : r.previa ? { ok: true, itens: st.feitos[bot]?.itens, aviso: r.erro, desfazerPrevia: r.previa } : { ok: false, erro: r.erro }
+    } catch { st.feitos[bot] = { ok: false, erro: S().erroGeral } } finally { st.ocupado = false; aoMudar() }
   }
   async function carregaRegras() {
     try { const r = await chama('equipe.setup.regras', { entrada: st.entrada }); st.regrasTexto = r.ok ? r.regras : []; if (!r.ok) st.erro = r.erro || S().erroGeral } catch { st.regrasTexto = []; st.erro = S().erroGeral }
@@ -114,7 +117,11 @@ export function criaSetup(api, { t, T, dados, aoMudar, aoFechar }) {
       const ids = e.grupos.map((g) => g.id)
       if (e.grupos.some((g) => !g.nome.trim() || !/^[a-z0-9-]{1,40}$/.test(g.id) || g.id === 'sem') || new Set(ids).size !== ids.length) return s.gruposInvalidos
     }
-    if (st.passo === 'bots' && e.bots.some((b) => !b.nome.trim() || !b.faz.trim() || !e.grupos.some((g) => g.id === b.grupo))) return s.botsIncompletos
+    if (st.passo === 'bots') {
+      const sem = e.bots.find((b) => b.nome.trim() && !e.grupos.some((g) => g.id === b.grupo))
+      if (sem) return s.botSemGrupo(sem.nome)
+      if (e.bots.some((b) => !b.nome.trim() || !b.faz.trim())) return s.botsIncompletos
+    }
     return ''
   }
   async function avanca() {
@@ -200,6 +207,7 @@ export function criaSetup(api, { t, T, dados, aoMudar, aoFechar }) {
     },
     aplicado: () => {
       const s = S()
+      if (!(st.resultado ?? []).length) return cab(s.aplicadoTitulo, s.aplicadoAjuda) + `<p class="detalhe" role="status">${t(s.soConfig)}</p>` + botoes()
       return cab(s.aplicadoTitulo, s.aplicadoAjuda) + `<ul class="su-lista">${(st.resultado ?? []).map((r) => `<li><code>${t(r.alvo)}</code> · ${t(estadoTxt(r.estado))}${r.motivo ? ` · ${t(r.motivo)}` : ''}</li>`).join('')}</ul>` + botoes()
     },
     criarBots: () => {
@@ -219,7 +227,8 @@ export function criaSetup(api, { t, T, dados, aoMudar, aoFechar }) {
         else if (!ok) corpo = `<p class="detalhe">${t(s.semPermissao)}</p><p class="detalhe">${t(s.copiarAMao)}</p><pre class="resp-previa">${t(x.texto)}</pre>`
         else if (pv) corpo = pv.estado === 'bloqueado' ? `<p class="aviso">${t(pv.motivo || s.erroGeral)}</p><pre class="resp-previa">${t(x.texto)}</pre>` : pv.estado === 'igual' ? `<p class="detalhe">${t(s.jaIgual)}</p>` : `<p class="detalhe">${t(s.previaFinal)}</p><pre class="resp-previa">${t(pv.depois)}</pre><button type="button" class="acao-primaria" data-su-gravar="${t(x.bot)}"${st.ocupado ? ' disabled' : ''}>${t(s.gravarSoul)}</button>`
         else corpo = `<button type="button" data-su-previa="${t(x.bot)}"${st.ocupado ? ' disabled' : ''}>${t(s.verPrevia)}</button>`
-        const res = feito ? (feito.ok ? `<p class="ok" role="status">${t(feito.desfeito ? s.desfeito : s.gravado)}</p>${feito.itens ? `<ul class="su-lista">${feito.itens.map((r) => `<li><code>${t(r.alvo)}</code> · ${t(estadoTxt(r.estado))}${r.motivo ? ` · ${t(r.motivo)}` : ''}</li>`).join('')}</ul>` : ''}` : `<p class="aviso" role="alert">${t(feito.erro || s.erroGeral)}</p>`) : ''
+        const aviso = feito?.aviso ? `<p class="aviso" role="status">${t(feito.aviso)}</p>${feito.desfazerPrevia ? `<pre class="resp-previa">${t(feito.desfazerPrevia.depois)}</pre><button type="button" class="acao-primaria" data-su-desfazer-ok="${t(x.bot)}">${t(s.confirmarDesfazer)}</button>` : ''}` : ''
+        const res = feito ? (feito.ok ? `${aviso || `<p class="ok" role="status">${t(feito.desfeito ? s.desfeito : s.gravado)}</p>`}${feito.itens ? `<ul class="su-lista">${feito.itens.map((r) => `<li><code>${t(r.alvo)}</code> · ${t(estadoTxt(r.estado))}${r.motivo ? ` · ${t(r.motivo)}` : ''}</li>`).join('')}</ul>` : ''}` : `<p class="aviso" role="alert">${t(feito.erro || s.erroGeral)}</p>`) : ''
         return `<fieldset class="resp-questao"><legend><b>${t(x.bot)}</b></legend>${res}${corpo}${feito?.ok && !feito.desfeito ? `<button type="button" data-su-desfazer="${t(x.bot)}">${t(s.desfazer)}</button>` : ''}</fieldset>`
       }).join('')
       return cab(s.completarTitulo, s.completarAjuda) + (linhas || `<p class="detalhe">${t(s.nadaACompletar)}</p>`) + botoes()
@@ -266,6 +275,7 @@ export function criaSetup(api, { t, T, dados, aoMudar, aoFechar }) {
     if (d.suPrevia) return previa(d.suPrevia)
     if (d.suGravar) return completa(d.suGravar)
     if (d.suDesfazer) return desfaz(d.suDesfazer)
+    if (d.suDesfazerOk) return desfaz(d.suDesfazerOk, st.feitos[d.suDesfazerOk]?.desfazerPrevia?.hash)
   }
 
   function muda(alvo) {
