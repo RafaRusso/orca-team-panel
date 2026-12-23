@@ -123,6 +123,18 @@ test('maintenance screen: one preview, a box per SOUL (unticked), Update and Und
     await m.clique({ mt: 'desfazer' })
     assert.ok(m.html().includes('Restored'))
     await m.clique({ mt: 'sair' }); assert.equal(fechou, true)
+    // Remove the skills Team Panel installed, outside the assistant: preview first, then confirm.
+    const r = criaManutencao(api, { t, T, aoMudar: () => {}, aoFechar: () => {} })
+    await (x.w as any).request('equipe.manutencao.aplicar', { hash: (await (x.w as any).request('equipe.manutencao.plano')).hash, souls: [] })
+    await writeFile(join(x.raiz, 'home', '.agents', 'skills', 'memoria-viva', 'SKILL.md'), 'edited by me')
+    await r.abre('remover')
+    const hr = r.html()
+    assert.ok(hr.includes('Will be removed:') && hr.includes('~/.agents/skills/chamar/SKILL.md') && hr.includes('Will stay') && hr.includes('~/.agents/skills/memoria-viva/SKILL.md'))
+    assert.ok(await existe(join(x.raiz, 'home', '.agents', 'skills', 'chamar', 'SKILL.md')), 'preview removes nothing')
+    await r.clique({ mt: 'remover' })
+    assert.ok(r.html().includes('Removed 1; kept 1.'))
+    assert.equal(await existe(join(x.raiz, 'home', '.agents', 'skills', 'chamar', 'SKILL.md')), false)
+    assert.equal(await readFile(join(x.raiz, 'home', '.agents', 'skills', 'memoria-viva', 'SKILL.md'), 'utf8'), 'edited by me')
   } finally { setLocale('pt-BR'); await x.limpa() }
 })
 

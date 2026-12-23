@@ -155,7 +155,10 @@ export const MT = {
     estado: { novo: 'new', atualizar: 'will be updated', igual: 'already up to date', editada: 'edited by you: kept', pular: 'skipped', bloqueado: 'blocked', criado: 'done', mantido: 'kept', erro: 'error' },
     verPrevia: 'See the final SOUL', permito: (b) => `Update the SOUL of ${b}`, textoParaColar: 'Text to paste by hand',
     nadaAMudar: 'Everything is up to date.', aplicar: 'Update', aplicado: 'Updated.', desfazer: 'Undo this update', desfeito: (r, m) => m ? `Restored ${r}; kept ${m} that changed after the update.` : `Restored ${r}.`,
-    configurarTitulo: 'Maintenance', configurarDica: 'Already set up your team? Update its skills and rules without running this setup again.'
+    configurarTitulo: 'Maintenance', configurarDica: 'Already set up your team? Update its skills and rules without running this setup again.',
+    remover: 'Remove the skills Team Panel installed', removerAjuda: 'Removes from the agents\' skill folders only the files Team Panel installed and nobody changed since. Skills you edited, and any other skill, stay.',
+    removerLista: 'Will be removed:', manterLista: 'Will stay (changed after installing, or outside the skill folders):', nadaARemover: 'There are no skills installed by Team Panel to remove.',
+    confirmarRemover: 'Remove these files', removidas: (r, m) => m ? `Removed ${r}; kept ${m}.` : `Removed ${r}.`
   },
   'pt-BR': {
     botao: 'Atualizar skills e regras', aviso: 'Há skills e regras novas para a sua equipe.', sair: '← Voltar ao painel', fechar: 'Fechar', cancelar: 'Cancelar', lendo: 'Lendo…', erro: 'Algo deu errado. Nada foi alterado.',
@@ -164,6 +167,9 @@ export const MT = {
     estado: { novo: 'nova', atualizar: 'será atualizada', igual: 'já está igual', editada: 'editada por você: mantida', pular: 'pulada', bloqueado: 'bloqueado', criado: 'feito', mantido: 'mantido', erro: 'erro' },
     verPrevia: 'Ver a SOUL final', permito: (b) => `Atualizar a SOUL de ${b}`, textoParaColar: 'Texto para colar à mão',
     nadaAMudar: 'Tudo já está atualizado.', aplicar: 'Atualizar', aplicado: 'Atualizado.', desfazer: 'Desfazer esta atualização', desfeito: (r, m) => m ? `Restaurados ${r}; mantidos ${m} que mudaram depois da atualização.` : `Restaurados ${r}.`,
-    configurarTitulo: 'Manutenção', configurarDica: 'Já montou a sua equipe? Atualize as skills e regras sem refazer esta montagem.'
+    configurarTitulo: 'Manutenção', configurarDica: 'Já montou a sua equipe? Atualize as skills e regras sem refazer esta montagem.',
+    remover: 'Remover as skills que o Team Panel instalou', removerAjuda: 'Remove das pastas de skills dos agentes só os arquivos que o Team Panel instalou e que ninguém mudou depois. Skills que você editou, e qualquer outra skill, ficam.',
+    removerLista: 'Serão removidos:', manterLista: 'Ficam (mudaram depois da instalação, ou estão fora das pastas de skills):', nadaARemover: 'Não há skills instaladas pelo Team Panel para remover.',
+    confirmarRemover: 'Remover estes arquivos', removidas: (r, m) => m ? `Removidos ${r}; mantidos ${m}.` : `Removidos ${r}.`
   }
 }

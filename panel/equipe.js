@@ -331,7 +331,7 @@ async function leManutencao() {
   const b = document.getElementById('manutencao'); if (b) b.hidden = !manutInfo.disponivel
   if (tela.nome === 'equipe' && manutInfo.novo) { ultimoHtml = ''; desenha() }
 }
-async function abreManutencao() { tela = { nome: 'manutencao' }; ultimoHtml = ''; await manut.abre() }
+async function abreManutencao(modo = 'atualizar') { tela = { nome: 'manutencao' }; ultimoHtml = ''; await manut.abre(modo) }
 const avisoManutencao = () => manutInfo.novo ? `<p class="aviso" role="status">${t(T.mt.aviso)} <button type="button" data-manutencao>${t(T.mt.botao)}</button></p>` : ''
 const montagem = criaSetup(api, { t, T, dados: () => dados, aoMudar: () => { if (tela.nome === 'setup') { ultimoHtml = ''; desenha() } }, aoFechar: async (mudou) => { montagem.fecha(); tela = { nome: 'equipe' }; ultimoHtml = ''; desenha(); if (mudou) await relerTudo() } })
 async function abreMontagem() { const e = await api.plugin.request('equipe.estado').catch(() => null); tela = { nome: 'setup' }; montagem.abre(e) }
@@ -436,7 +436,7 @@ document.addEventListener('click', async (e) => {
     else if (d.novo) { document.getElementById('grupos').innerHTML = nomesGrupos(d.novo).map((g) => `<option value="${t(g)}">`).join(''); iniciar(d.novo) }
     else if ('configurar' in d) await abreAssistente()
     else if ('montar' in d) await abreMontagem()
-    else if ('manutencao' in d) await abreManutencao()
+    else if ('manutencao' in d) await abreManutencao(d.manutencao === 'remover' ? 'remover' : 'atualizar')
     else if (tela.nome === 'manutencao' && b.closest('[data-manut]')) await manut.clique(d)
     else if (tela.nome === 'setup' && b.closest('[data-setup]')) await montagem.clique(d, b)
     else if ('atualizar' in d) await relerTudo()
@@ -535,7 +535,7 @@ const assist = assistente(api, async () => {
 }, (loc) => {
   aplicaIdioma(loc)
   desenha()
-}, () => abreMontagem(), () => abreManutencao(), () => manutInfo.disponivel)
+}, () => abreMontagem(), (modo) => abreManutencao(modo), () => manutInfo.disponivel)
 async function abreAssistente() { assist.abre(await api.plugin.request('equipe.estado')) }
 
 // Sync IDE locale (`window.orca.locale`) with worker before first render; never auto-open the assistant.
