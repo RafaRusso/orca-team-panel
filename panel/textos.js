@@ -2,7 +2,7 @@
 // Rules: user data never lives here and always passes through t() before entering HTML.
 // Static HTML (index.html) uses data-t, data-t-placeholder, data-t-aria, and data-t-title via aplicaTextos().
 
-import { SU } from './textos-setup.js'
+import { MT, SU } from './textos-setup.js'
 
 /** Resolves any BCP-47/POSIX locale tag to 'pt-BR' or 'en' (non-Portuguese falls back to 'en'). */
 export const resolveLocale = (tag) => /^pt(?:[-_]|$)/i.test(String(tag ?? '').trim()) ? 'pt-BR' : 'en'
@@ -100,6 +100,7 @@ export const DIC = {
     naoLiConversa: 'Could not read the conversation. Will retry.',
     // Direct replies to bot questions
     mostrandoUltima: 'Showing the last reading.',
+    botaoManutencao: 'Update skills and rules',
     edLado: 'Side',
     edLadoDica: 'Only changes where this panel shows the bot. Orca\'s own bot settings are not touched.',
     novoSemPasta: 'Set up a team folder to create specialists and groups.',
@@ -359,6 +360,7 @@ export const DIC = {
     naoLiConversa: 'Não consegui ler a conversa. Vou tentar de novo.',
     // Respostas diretas às perguntas dos bots
     mostrandoUltima: 'Mostrando a última leitura.',
+    botaoManutencao: 'Atualizar skills e regras',
     edLado: 'Lado',
     edLadoDica: 'Só muda onde este painel mostra o bot. As configurações do bot no próprio Orca não são alteradas.',
     novoSemPasta: 'Configure uma pasta de equipe para criar especialistas e grupos.',
@@ -538,6 +540,8 @@ export const DIC = {
 }
 DIC.en.su = SU.en
 DIC['pt-BR'].su = SU['pt-BR']
+DIC.en.mt = MT.en
+DIC['pt-BR'].mt = MT['pt-BR']
 
 // In browser/Orca panel frames, default immediately to IDE locale; in bare Node imports (backend tests), keep 'pt-BR' until setLocale() is called.
 let localeAtual = typeof window !== 'undefined' ? resolveLocale(detectaLocale()) : 'pt-BR'

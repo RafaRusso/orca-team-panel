@@ -145,3 +145,23 @@ export const SU = {
     fimRefazer: 'Você pode rodar esta montagem de novo quando quiser: arquivos e bots que já existem são mantidos.'
   }
 }
+export const MT = {
+  en: {
+    botao: 'Update skills and rules', aviso: 'There are new skills and rules for your team.', sair: '← Back to the panel', fechar: 'Close', cancelar: 'Cancel', lendo: 'Reading…', erro: 'Something went wrong. Nothing was changed.',
+    titulo: 'Update skills and rules', ajuda: 'Uses what you chose in Configure. Nothing is written until you click Update. Skills you edited are kept; bots only change if you tick them.',
+    base: 'Team folder skills', globais: 'Skills for your agents (global folders)', souls: 'Bot SOUL blocks',
+    estado: { novo: 'new', atualizar: 'will be updated', igual: 'already up to date', editada: 'edited by you: kept', pular: 'skipped', bloqueado: 'blocked', criado: 'done', mantido: 'kept', erro: 'error' },
+    verPrevia: 'See the final SOUL', permito: (b) => `Update the SOUL of ${b}`, textoParaColar: 'Text to paste by hand',
+    nadaAMudar: 'Everything is up to date.', aplicar: 'Update', aplicado: 'Updated.', desfazer: 'Undo this update', desfeito: (r, m) => m ? `Restored ${r}; kept ${m} that changed after the update.` : `Restored ${r}.`,
+    configurarTitulo: 'Maintenance', configurarDica: 'Already set up your team? Update its skills and rules without running this setup again.'
+  },
+  'pt-BR': {
+    botao: 'Atualizar skills e regras', aviso: 'Há skills e regras novas para a sua equipe.', sair: '← Voltar ao painel', fechar: 'Fechar', cancelar: 'Cancelar', lendo: 'Lendo…', erro: 'Algo deu errado. Nada foi alterado.',
+    titulo: 'Atualizar skills e regras', ajuda: 'Usa o que você escolheu no Configurar. Nada é gravado até você clicar em Atualizar. Skills que você editou ficam como estão; os bots só mudam se você marcar.',
+    base: 'Skills da pasta da equipe', globais: 'Skills para os seus agentes (pastas globais)', souls: 'Blocos da SOUL dos bots',
+    estado: { novo: 'nova', atualizar: 'será atualizada', igual: 'já está igual', editada: 'editada por você: mantida', pular: 'pulada', bloqueado: 'bloqueado', criado: 'feito', mantido: 'mantido', erro: 'erro' },
+    verPrevia: 'Ver a SOUL final', permito: (b) => `Atualizar a SOUL de ${b}`, textoParaColar: 'Texto para colar à mão',
+    nadaAMudar: 'Tudo já está atualizado.', aplicar: 'Atualizar', aplicado: 'Atualizado.', desfazer: 'Desfazer esta atualização', desfeito: (r, m) => m ? `Restaurados ${r}; mantidos ${m} que mudaram depois da atualização.` : `Restaurados ${r}.`,
+    configurarTitulo: 'Manutenção', configurarDica: 'Já montou a sua equipe? Atualize as skills e regras sem refazer esta montagem.'
+  }
+}

@@ -47,6 +47,9 @@ Em seguida pergunta se você quer instalar a **skill de registro de trabalho**: 
 
 Sem pasta de equipe, os botões **Novo especialista** e **Novo grupo** continuam visíveis, só desativados, com uma dica e o atalho para **Configurar**.
 
+### Atualizar skills e regras (equipes montadas numa versão anterior)
+Se você já montou a equipe pelo Configurar, nunca precisa refazê-lo para ter skills e regras novas: clique em **Atualizar skills e regras** (no cabeçalho, no aviso "Há skills e regras novas para a sua equipe" ou em Configurar → Manutenção). Você vê uma prévia única de cada arquivo que muda, marca os bots cuja SOUL pode ser atualizada e clica em **Atualizar**. Skills que você editou ficam como estão (o texto novo vai ao lado), blocos da SOUL editados não são tocados, e **Desfazer esta atualização** restaura os arquivos anteriores.
+
 ### Montar a equipe no Configurar (1.2.0)
 Clique em **Configurar → Montar minha equipe (passo a passo)**, ou no mesmo botão do painel vazio. Escolha **Completa** (dois grupos, sete bots, seis especialistas em cada grupo, duas skills e as regras principais), **Mínima** (um grupo, um bot) ou **Personalizada**, e ajuste a pasta da equipe, os grupos, bots, especialistas, skills e regras. Cada regra tem prévia editável. Nada é gravado até a tela **Revisão**, onde você vê cada pasta e arquivo, cada bot que será oferecido e o bloco da SOUL de cada bot, e clica em **Aplicar**.
 

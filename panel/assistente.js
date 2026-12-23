@@ -24,7 +24,7 @@ const ehGrupoPadrao = (g) => !g || g === 'Geral' || g === 'General'
 const pastaSugeridaPara = (sugestao, loc) => String(sugestao ?? '').replace(/([\\/])(?:Team|Equipe)$/, `$1${loc === 'pt-BR' ? 'Equipe' : 'Team'}`)
 const nomeIdioma = (v) => v === 'en' ? A.idiomaEn : v === 'pt-BR' ? A.idiomaPtBr : A.idiomaAuto
 
-export function assistente(api, aoFechar, aoMudarIdioma, aoMontar) {
+export function assistente(api, aoFechar, aoMudarIdioma, aoMontar, aoManutencao, temManutencao = () => false) {
   const janela = document.getElementById('assistente')
   janela.querySelector('form')?.addEventListener?.('submit', (e) => e.preventDefault())
   const titulo = janela.querySelector('#as-titulo'), passoEl = janela.querySelector('#as-passo'), corpo = janela.querySelector('#as-corpo')
@@ -88,6 +88,7 @@ export function assistente(api, aoFechar, aoMudarIdioma, aoMontar) {
   const TELA = {
     boasVindas: () => `<p>${t(A.boasVindasTexto)}</p>
       ${aoMontar ? `<div class="aviso"><p><b>${t(T.su.montar)}</b></p><p class="detalhe">${t(T.su.montarDica)}</p><button type="button" class="acao-primaria" data-acao="montar">${t(T.su.montar)}</button></div>` : ''}
+      ${aoManutencao && temManutencao() ? `<div class="aviso"><p><b>${t(T.mt.configurarTitulo)}</b></p><p class="detalhe">${t(T.mt.configurarDica)}</p><button type="button" data-acao="manutencao">${t(T.mt.botao)}</button></div>` : ''}
       <label>${t(A.idiomaRotulo)}
         <select data-campo="idioma">
           <option value="auto" ${st.idioma === 'auto' ? 'selected' : ''}>${t(A.idiomaAuto)}</option>
@@ -284,6 +285,7 @@ export function assistente(api, aoFechar, aoMudarIdioma, aoMontar) {
     else if (d.acao === 'testar') await testa()
     else if (d.acao === 'criarEsp') await criaEsp()
     else if (d.acao === 'montar') { janela.close(); await aoMontar?.() }
+    else if (d.acao === 'manutencao') { janela.close(); await aoManutencao?.() }
     else if (d.acao === 'alarmeCriar') await criaPastaAlarme()
     else if (d.acao === 'alarmeCancelar') { st.alarme = null; st.recursos.alarme = false; desenha() }
     else if (d.acao === 'skillInstalar') await instalaSkill()

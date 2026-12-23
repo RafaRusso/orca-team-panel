@@ -38,6 +38,8 @@ Guide for contributors and AI agents working on this Orca plugin. Read before ed
 | Team setup: SOUL block write, backup and undo; optional skill copy into the bot | `src/soulbot.ts`, `src/skillbot.ts` |
 | Team setup: worker requests (`equipe.setup.*`) | `src/setup-worker.ts` |
 | Team setup: screens and texts | `panel/setup.js`, `panel/textos-setup.js` |
+| Complete neutral `chamar` skill (how a bot opens workers) | `src/skill-chamar.ts` |
+| Update skills and rules (maintenance: saved setup, one preview, journaled undo) | `src/manutencao.ts`, `panel/manutencao.js`, `equipe.manutencao.*` |
 | Skills for the agents' global folders (`~/.agents/skills`, `~/.kiro|.claude|.codex/skills`), record and undo | `src/skillsglobais.ts` |
 | Optional work log skill (`<team folder>/skills/memoria-viva/SKILL.md`) | `src/skill.ts` (`instalarSkill`, `modeloSkill`), `equipe.skill.instalar` |
 | Pending bot questions (`orca bot item list`) & direct reply (`orca agent send`) | `src/perguntas.ts`, `orcaEnvia` in `src/agentes.ts`, `panel/resposta.js` |

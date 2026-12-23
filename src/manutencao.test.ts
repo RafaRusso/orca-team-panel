@@ -100,6 +100,32 @@ test('maintenance: a team folder skill edited by the person is kept, and the new
   } finally { await x.limpa() }
 })
 
+test('maintenance screen: one preview, a box per SOUL (unticked), Update and Undo; nothing written before the click', async () => {
+  const x = await equipe120()
+  const { criaManutencao } = await import('../panel/manutencao.js')
+  const { T, setLocale } = await import('../panel/textos.js')
+  setLocale('en')
+  try {
+    const t = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+    let fechou: boolean | null = null
+    const api = { plugin: { request: (n: string, a?: unknown) => (x.w as any).request(n, a) } }
+    const m = criaManutencao(api, { t, T, aoMudar: () => {}, aoFechar: (v: boolean) => { fechou = v } })
+    await m.abre()
+    const h = m.html()
+    assert.ok(h.includes('Team folder skills') && h.includes('Skills for your agents') && h.includes('Bot SOUL blocks'))
+    assert.ok(h.includes('data-mt-soul="Rowan"') && !h.includes('data-mt-soul="Rowan" checked'), 'SOUL box unticked by default')
+    assert.ok(h.includes('Text to paste by hand'), 'blocked SOUL offers the text')
+    assert.ok((await readFile(join(x.bots, 'rowan', 'SOUL.md'), 'utf8')).includes('inicio v1'))
+    m.muda({ dataset: { mtSoul: 'Rowan' }, checked: true })
+    await m.clique({ mt: 'aplicar' })
+    assert.ok(m.html().includes('Updated.'), m._estado().erro)
+    assert.ok((await readFile(join(x.bots, 'rowan', 'SOUL.md'), 'utf8')).includes('inicio v2'))
+    await m.clique({ mt: 'desfazer' })
+    assert.ok(m.html().includes('Restored'))
+    await m.clique({ mt: 'sair' }); assert.equal(fechou, true)
+  } finally { setLocale('pt-BR'); await x.limpa() }
+})
+
 test('maintenance: without a team made by Configure there is nothing to update', async () => {
   const raiz = await mkTestDir('equipe-manut0-')
   process.env.EQUIPE_CONFIG_DIR = join(raiz, 'cfg'); process.env.TEAM_PANEL_HOME = join(raiz, 'home')

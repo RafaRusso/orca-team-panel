@@ -47,6 +47,9 @@ Then it asks whether to install the **work log skill**: a plain-text file that t
 
 Without a team folder, the **New specialist** and **New group** buttons stay visible but disabled, with a hint and a **Configure** shortcut.
 
+### Update skills and rules (teams set up by an older version)
+If you already set up your team with Configure, you never need to run it again to get newer skills and rules: click **Update skills and rules** (in the header, in the notice "There are new skills and rules for your team", or in Configure → Maintenance). You see one preview of every file that changes, tick the bots whose SOUL may be updated, and click **Update**. Skills you edited are kept (the new text goes next to them), edited SOUL blocks are left alone, and **Undo this update** restores the previous files.
+
 ### Set up your team in Configure (1.2.0)
 Click **Configure → Set up my team (step by step)**, or the same button on the empty panel. Choose **Complete** (two groups, seven bots, six specialists in each group, two skills and the main rules), **Minimal** (one group, one bot) or **Custom**, then adjust the team folder, groups, bots, specialists, skills and rules. Every rule has an editable preview. Nothing is written until the **Review** screen, where you see every folder and file, every bot to be offered and the SOUL block of each bot, and click **Apply**.
 
