@@ -212,10 +212,10 @@ test('installed agents: default first, invalid ids dropped, Orca failure gives a
 
 async function monta(raiz: string, lerOrca: (a: string[]) => Promise<any>) {
   process.env.EQUIPE_CONFIG_DIR = join(raiz, 'cfg')
-  process.env.TEAM_PANEL_BOTS_DIR = join(raiz, 'bots')
+  process.env.TEAM_PANEL_BOTS_DIR = join(raiz, 'bots'); process.env.TEAM_PANEL_HOME = join(raiz, 'home')
   definirConfig({}); resetarBotsCarregados(); for (const k of Object.keys(BOTS)) delete BOTS[k]
   const w = await mountWorker({ default: (o: Parameters<typeof worker.default>[0]) => worker.iniciar(o, undefined, { orcaJson: lerOrca, listaAgentes: async () => [], vigia: false, casa: join(raiz, 'bots') }), deactivate: worker.deactivate }, { host: mockHost({}) })
-  return { w, cfg: join(raiz, 'cfg'), limpa: async () => { await w.deactivate(); delete process.env.TEAM_PANEL_BOTS_DIR } }
+  return { w, cfg: join(raiz, 'cfg'), limpa: async () => { await w.deactivate(); delete process.env.TEAM_PANEL_BOTS_DIR; delete process.env.TEAM_PANEL_HOME } }
 }
 
 test('worker setup: preset → plan → apply writes the folder first and the config only on success; stale plan refused; specialists created', async () => {

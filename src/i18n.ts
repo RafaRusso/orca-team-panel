@@ -131,6 +131,8 @@ export type Catalogo = {
   setupMantido: string
   setupEspecialistaRepetido: string
   setupBotForaDoPlano: string
+  skillOutraOrigem: string
+  skillAtualizada: string
   setupBotSemGrupo: (bot: string, grupo: string) => string
   setupBotAindaNao: string
   setupSemPermissao: string
@@ -366,6 +368,8 @@ const EN: Catalogo = {
   setupMantido: 'already exists, kept as it is',
   setupEspecialistaRepetido: 'The same specialist appears twice in one group. Each group can have a specialist only once.',
   setupBotForaDoPlano: 'This bot is not in the plan.',
+  skillOutraOrigem: 'a skill with this name already exists there and was not installed by Team Panel: left as it is',
+  skillAtualizada: 'updated (installed earlier by Team Panel)',
   setupBotSemGrupo: (bot, grupo) => `The bot "${bot}" is in the group "${grupo}", which is not in the list of groups. Choose one of the groups for it.`,
   setupBotAindaNao: 'This bot does not exist in Orca yet. Accept its card first.',
   setupSemPermissao: 'Tick the permission box for this bot first.',
@@ -605,6 +609,8 @@ const PT_BR: Catalogo = {
   setupMantido: 'já existe, mantido como está',
   setupEspecialistaRepetido: 'O mesmo especialista aparece duas vezes num grupo. Cada grupo pode ter um especialista só uma vez.',
   setupBotForaDoPlano: 'Este bot não está no plano.',
+  skillOutraOrigem: 'já existe ali uma skill com este nome que não foi instalada pelo Team Panel: ficou como está',
+  skillAtualizada: 'atualizada (instalada antes pelo Team Panel)',
   setupBotSemGrupo: (bot, grupo) => `O bot "${bot}" está no grupo "${grupo}", que não está na lista de grupos. Escolha um dos grupos para ele.`,
   setupBotAindaNao: 'Este bot ainda não existe no Orca. Aceite o cartão dele primeiro.',
   setupSemPermissao: 'Marque primeiro a caixa de permissão deste bot.',

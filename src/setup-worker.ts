@@ -9,7 +9,8 @@ import { traduzErroDeDisco } from './erros'
 import { normalizaTagLocale, resolveLocale, t } from './i18n'
 import { mudarLadoDoBot } from './ladobot'
 import type { EstadoBotSetup, ItemResultado, PresetId, RegraId, SetupEntrada } from './protocol'
-import { aplicarEspecialistas, aplicarPasta, configDoSetup, montaPlano, regrasAplicaveis, validaEntrada } from './setup'
+import { aplicarEspecialistas, aplicarPasta, configDoSetup, montaPlano, planoGlobais, regrasAplicaveis, validaEntrada } from './setup'
+import { desfazerSkillsGlobais, destinosDeSkills, instalarSkillsGlobais } from './skillsglobais'
 import { blocoSoul, exigeTexto, REGRAS, textoDaSkill, textoPadraoDaRegra } from './modelos-setup'
 import { copiarSkill } from './skillbot'
 import { desfazerSoul, escreverSoul, previaDesfazer, previaSoul } from './soulbot'
@@ -48,7 +49,7 @@ export function criaSetup(d: DepsSetup) {
     const agentes = await agentesInstalados(d.lerOrca)
     const c = configAtual()
     const entrada: SetupEntrada = { ...entradaDoPreset(p, loc), base: c.baseDir, usuario: c.usuario, grupoPadrao: c.padroes.grupo }
-    return { ok: true, entrada, catalogo: catalogoEspecialistas(loc), agentes }
+    return { ok: true, entrada, catalogo: catalogoEspecialistas(loc), agentes, destinosSkills: (await destinosDeSkills()).map((x) => x.mostrar) }
   }
 
   async function plano(x?: { entrada?: unknown }) {
@@ -56,7 +57,7 @@ export function criaSetup(d: DepsSetup) {
       await d.atualizaBots()
       const e = validaEntrada(x?.entrada)
       const agentes = await agentesInstalados(d.lerOrca)
-      return { ok: true, plano: await montaPlano(e, { existe: sondaBase(e.base), existentes: existentes(), agentePadrao: agentes[0] ?? '' }) }
+      return { ok: true, plano: await montaPlano(e, { existe: sondaBase(e.base), existentes: existentes(), agentePadrao: agentes[0] ?? '', destinosSkills: await destinosDeSkills() }) }
     } catch (e) { return { ok: false, erro: msg(e, t(localeAtual()).setupNaoGravou) } }
   }
 
@@ -68,7 +69,7 @@ export function criaSetup(d: DepsSetup) {
       await d.atualizaBots()
       e = validaEntrada(x?.entrada)
       const agentes = await agentesInstalados(d.lerOrca)
-      const p = await montaPlano(e, { existentes: existentes(), agentePadrao: agentes[0] ?? '' })
+      const p = await montaPlano(e, { existentes: existentes(), agentePadrao: agentes[0] ?? '', destinosSkills: await destinosDeSkills() })
       if (typeof x?.hashPlano !== 'string' || p.hash !== x.hashPlano) return { ok: false, erro: cat.setupHashMudou, resultado: [] }
     } catch (err) { return { ok: false, erro: msg(err, cat.setupNaoGravou), resultado: [] } }
     let resultado: ItemResultado[]
@@ -82,6 +83,11 @@ export function criaSetup(d: DepsSetup) {
     for (const id of Object.keys(nova.bots)) if (Object.hasOwn(BOTS, id)) BOTS[id] = nova.bots[id]
     d.aoGravar(nova.baseDir)
     resultado.push(...await aplicarEspecialistas(e).catch((err) => [{ alvo: 'personas', estado: 'erro' as const, motivo: msg(err, cat.setupNaoGravou) }]))
+    // Skills for the agents (global folders), after the team folder exists: the pointers send there.
+    try {
+      const itens = await instalarSkillsGlobais(await planoGlobais(e, await destinosDeSkills()))
+      for (const i of itens) resultado.push({ alvo: i.alvo, estado: i.estado === 'pular' ? 'mantido' : i.estado === 'igual' ? 'igual' : 'criado', ...(i.estado === 'pular' ? { motivo: i.motivo === 'link' ? cat.setupMotivo.link : cat.skillOutraOrigem } : i.estado === 'atualizar' ? { motivo: cat.skillAtualizada } : {}) })
+    } catch (err) { d.log('setup: skills globais nao gravadas'); resultado.push({ alvo: 'skills', estado: 'erro', motivo: msg(err, cat.setupNaoGravou) }) }
     return { ok: true, resultado }
   }
 
@@ -182,5 +188,10 @@ export function criaSetup(d: DepsSetup) {
     } catch (err) { return { ok: false, erro: msg(err, t(localeAtual()).setupNaoGravou), regras: [] } }
   }
 
-  return { preset, plano, aplicar, bots, previa, completar, desfazer, regras }
+  /** Removes only the global skill files Team Panel created and nobody changed since. */
+  async function desfazerSkills() {
+    try { return { ok: true, ...(await desfazerSkillsGlobais()) } } catch (err) { return { ok: false, erro: msg(err, t(localeAtual()).setupNaoGravou), removidos: 0, mantidos: 0 } }
+  }
+
+  return { preset, plano, aplicar, bots, previa, completar, desfazer, regras, desfazerSkills }
 }

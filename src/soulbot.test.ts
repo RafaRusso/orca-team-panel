@@ -198,10 +198,10 @@ test('soul block from the plan: rules plus skill pointers to the team folder (th
 })
 
 async function monta(raiz: string, lerOrca: (a: string[]) => Promise<any>) {
-  process.env.EQUIPE_CONFIG_DIR = join(raiz, 'cfg'); process.env.TEAM_PANEL_BOTS_DIR = join(raiz, 'bots')
+  process.env.EQUIPE_CONFIG_DIR = join(raiz, 'cfg'); process.env.TEAM_PANEL_BOTS_DIR = join(raiz, 'bots'); process.env.TEAM_PANEL_HOME = join(raiz, 'home')
   definirConfig({}); resetarBotsCarregados(); for (const k of Object.keys(BOTS)) delete BOTS[k]
   const w = await mountWorker({ default: (o: Parameters<typeof worker.default>[0]) => worker.iniciar(o, undefined, { orcaJson: lerOrca, listaAgentes: async () => [], vigia: false, casa: join(raiz, 'bots') }), deactivate: worker.deactivate }, { host: mockHost({}) })
-  return { w, limpa: async () => { await w.deactivate(); delete process.env.TEAM_PANEL_BOTS_DIR } }
+  return { w, limpa: async () => { await w.deactivate(); delete process.env.TEAM_PANEL_BOTS_DIR; delete process.env.TEAM_PANEL_HOME } }
 }
 
 test('worker: preview → complete needs the permission and the hash; copy mode adds the skill; undo; nothing logged from the SOUL', async () => {
