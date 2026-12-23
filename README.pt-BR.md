@@ -72,15 +72,15 @@ Especialistas são 100% opcionais e só são criados quando você escolhe criar 
 - **Avisos no desktop:** opcionais (liga/desliga em Configurar).
 - **Rede:** nenhuma (sem permissão de rede).
 
-## Atualizando da 1.0.0 (permissões)
+## Atualizando da 1.0.0 (permissões: sem nova aprovação)
 
-A versão 1.1.0 não adiciona capability ao manifesto e continua sem pedir acesso à rede: as capabilities seguem `notifications:show`, `storage:own`, `workspace:read` e `workspace:write`. O que muda é o código do plugin (o hash do conteúdo), então o Orca pede para você aprovar a atualização de novo (`orca plugin update <plugin-key>` e depois o comando `--approve <código>` que ele imprime). Como `trusted-worker`, o plugin já rodava com o acesso da sua conta de usuário; o comportamento novo é uma chamada a mais ao CLI do Orca, `agent send`, executada só depois do seu clique.
+A versão 1.1.0 não adiciona capability ao manifesto e continua sem pedir acesso à rede: as capabilities seguem `notifications:show`, `storage:own`, `workspace:read` e `workspace:write`. O código do plugin muda, mas como as capabilities são as mesmas, o Orca mantém a aprovação que você já deu ao rodar `orca plugin update <plugin-key>`: não há nada novo para aprovar. Como `trusted-worker`, o plugin já rodava com o acesso da sua conta de usuário; o comportamento novo é uma chamada a mais ao CLI do Orca, `agent send`, executada só depois do seu clique.
 
 ## Problemas comuns
 
 - **"Não consegui falar com o Orca":** verifique se o Orca está aberto e o CLI (`orca` / `orca-ide` ou `ORCA_CLI_COMMAND`) está acessível, e clique em **Atualizar**.
 - **As perguntas dos bots não aparecem:** elas vêm de itens em **Precisa de você** (`orca bot item list`). Clique em **Atualizar**; se o Orca estiver fechado ou antigo demais para ter `bot item`, o painel mostra um aviso até uma leitura dar certo.
-- **Bot em "Sem lado":** abra **Configurar → Bots** e escolha o lado dele.
+- **Bot em "Sem lado":** abra **Configurar → Bots** e escolha o lado dele (o seletor existe para todo bot, mesmo com um lado só), ou clique com o botão direito no bot → **Editar → Lado**. As duas formas só mudam este painel, nunca as configurações do bot no Orca.
 - **"A pasta da equipe não responde":** a pasta foi movida ou o disco/nuvem está indisponível. O painel segue mostrando os bots do Orca até ela voltar.
 - **Foto grande de bot demora um pouco:** a ponte do Orca limita cada mensagem a cerca de 60 KB; fotos maiores chegam em pedaços e são reduzidas no painel.
 

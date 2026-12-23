@@ -29,6 +29,7 @@ Guide for contributors and AI agents working on this Orca plugin. Read before ed
 | Panel display overrides (`painel.json`) | `src/painel.ts` |
 | Conversation reader (`orca agent read`) & workspace focus | `src/conversa.ts`, `src/abrir.ts` |
 | Board size cap and last-good-board fallback | `src/limites.ts` (`encolheQuadro`), `comPrazo` in `src/worker.ts`, `TEMPOS.quadroPrazo` |
+| Assign a bot to a side (`config.bots`, `sem` = No side) | `src/ladobot.ts` (`mudarLadoDoBot`), `equipe.bot.lado`, `ladoDoBot` in `src/bots.ts` |
 | Optional work log skill (`<team folder>/skills/memoria-viva/SKILL.md`) | `src/skill.ts` (`instalarSkill`, `modeloSkill`), `equipe.skill.instalar` |
 | Pending bot questions (`orca bot item list`) & direct reply (`orca agent send`) | `src/perguntas.ts`, `orcaEnvia` in `src/agentes.ts`, `panel/resposta.js` |
 | Worker ↔ Panel protocol types | `src/protocol.ts` |
@@ -116,7 +117,7 @@ Stored in `~/.orca-team-panel/equipe.config.json` (reads `~/.orca-equipe-painel/
 | `usuario` | Display name for the user in the flow | `'You'` / `'Você'` |
 | `baseDir` | Optional absolute path to the team folder (empty = Orca-only mode) | `''` |
 | `lados[]` | Up to 8 sides `{ id, nome, emoji, pistas[] }` (`id` matches `^[a-z0-9-]{1,40}$`, never `sem`) | single `geral` side |
-| `bots` | `{ botId: sideId }` manual side assignment | `{}` |
+| `bots` | `{ botId: sideId \| "sem" }` manual side assignment (`sem` = No side) | `{}` |
 | `padroes` | `{ grupo, emoji }` default group and emoji | `'General'`/`'Geral'`, `'👤'` |
 | `recursos` | `{ diario, alarme, notificacoes }` feature toggles | all `true` |
 | `pastas` | `{ dados, painel, retratos, extensao, imagens }` storage layout & optional local fallback images folder | `.equipe`, `painel.json`, `retratos`, `.img`, `''` |
