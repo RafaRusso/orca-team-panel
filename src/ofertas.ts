@@ -4,26 +4,33 @@ import { localeEfetivo, t } from './i18n'
 import type { BotSetup, Oferta, SetupEntrada } from './protocol'
 import { propositoDoBot } from './modelos-setup'
 
-const NOME = /^[\p{L}\p{N}][\p{L}\p{N} _.-]{0,29}$/u
+const NOME = /^[\p{L}\p{N}][\p{L}\p{M}\p{N} _.-]{0,29}$/u
 const AGENTE = /^[a-z0-9][a-z0-9-]{0,39}$/
-const PERIGOSO = /['"`$\\\u0000-\u001f\u007f\u2028\u2029]/u
+/**
+ * Only these characters may go into a command (allowlist): letters with accents, digits, space and - _ . , : ( ) /.
+ * Everything else is refused, including every kind of quote or apostrophe (typographic ones close a string in PowerShell),
+ * backticks, dollar signs, backslashes, line breaks and control characters.
+ */
+// Letters exclude modifier letters (Lm): U+02BC and U+02B9 look like an apostrophe and a quote.
+const SEGURO = /^[[\p{L}--\p{Lm}]\p{M}\p{N} _.,:\(\)\/\-]*$/v
+const perigoso = (s: string) => !SEGURO.test(s)
 const MAX_FAZ = 300, MAX_PROPOSITO = 900
 
 /** The offered bot with the agent resolved (the first installed one when empty). Throws a localized message when a field is not acceptable. */
 export function ofertaValida(e: SetupEntrada, b: BotSetup, agentePadrao: string): BotSetup {
   const cat = t(localeEfetivo())
   const nome = typeof b.nome === 'string' ? b.nome.trim() : ''
-  if (!NOME.test(nome) || PERIGOSO.test(nome)) throw new Error(cat.setupCampoInvalido('name'))
+  if (!NOME.test(nome) || perigoso(nome)) throw new Error(cat.setupCampoInvalido('name'))
   const faz = typeof b.faz === 'string' ? b.faz.trim() : ''
-  if (!faz || faz.length > MAX_FAZ || PERIGOSO.test(faz)) throw new Error(cat.setupCampoInvalido('purpose'))
+  if (!faz || faz.length > MAX_FAZ || perigoso(faz)) throw new Error(cat.setupCampoInvalido('purpose'))
   const agente = (typeof b.agente === 'string' ? b.agente.trim() : '') || agentePadrao
   if (agente && !AGENTE.test(agente)) throw new Error(cat.setupCampoInvalido('agent'))
   const g = e.grupos.find((x) => x.id === b.grupo)
-  if (!g) throw new Error(cat.setupGruposInvalidos)
-  if (PERIGOSO.test(g.nome)) throw new Error(cat.setupCampoInvalido(g.nome))
-  if (PERIGOSO.test(e.base.replace(/\\/g, '/'))) throw new Error(cat.setupBaseInvalida)
+  if (!g) throw new Error(cat.setupBotSemGrupo(nome, String(b.grupo ?? '')))
+  if (perigoso(g.nome)) throw new Error(cat.setupCampoInvalido(g.nome))
+  if (perigoso(e.base.replace(/\\/g, '/'))) throw new Error(cat.setupBaseInvalida)
   const proposito = propositoDoBot(e, { nome, grupo: b.grupo, agente, faz })
-  if (proposito.length > MAX_PROPOSITO || PERIGOSO.test(proposito)) throw new Error(cat.setupBaseInvalida)
+  if (proposito.length > MAX_PROPOSITO || perigoso(proposito)) throw new Error(cat.setupBaseInvalida)
   return { nome, grupo: b.grupo, agente, faz }
 }
 

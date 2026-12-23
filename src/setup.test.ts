@@ -90,6 +90,10 @@ test('setup rules: dependencies, unticked rules produce no text, edited text is 
   assert.ok(editada.soul[0].texto.includes('Log everything.') && !editada.soul[0].texto.includes('abc123secretvalue'), 'edited text passes through the secret mask')
   await assert.rejects(() => montaPlano({ ...e, regras: [{ id: 'memoria-viva', texto: 'x'.repeat(2001) }] }), /not valid/)
   await assert.rejects(() => montaPlano({ ...e, regras: [{ id: 'never', texto: `${MARCA_FIM} sneaky` }] }), /not valid/)
+  for (const texto of ['## Mine\n\n## How I work\n- x', '## Mine\n# Title', 'text\n## Never\n- x', '## Mine\n  ### sub', 'x <script>alert(1)</script>', 'x <!-- note -->', 'x --> y', '<img src=x>', 'a <b>bold</b>'])
+    await assert.rejects(() => montaPlano({ ...e, regras: [{ id: 'never', texto }] }), /not valid/, texto)
+  const ok = await montaPlano({ ...e, regras: [{ id: 'never', texto: '## My never\n\n- No force push.\n- 2 < 3 is fine.' }] })
+  assert.ok(ok.soul[0].texto.includes('- 2 < 3 is fine.'), 'one title on the first line and plain text are fine')
   const bloco = blocoSoul(e, e.grupos[0])!
   assert.ok(bloco.startsWith(MARCA_INICIO) && bloco.trimEnd().endsWith(MARCA_FIM))
   assert.ok(textoPadraoDaRegra('never', e).includes("adds to Orca's original"), 'Never adds to the original, does not replace it')
@@ -115,6 +119,19 @@ test('setup offers: one-line commands with safe quoting, existing bots skipped, 
   assert.throws(() => ofertasDoPlano({ ...e, base: "/tmp/it's" }, [], ''), /comandos|commands/)
   assert.doesNotThrow(() => ofertasDoPlano({ ...e, base: 'C:\\Users\\ana\\Team' }, [], ''), 'Windows paths are written with forward slashes')
   assert.throws(() => ofertasDoPlano({ ...e, grupos: [{ ...e.grupos[0], nome: 'Say "hi"' }, e.grupos[1]] }, [], ''), /Confira|Check/)
+  // Every quote and apostrophe, including typographic ones that close a string in PowerShell, and command payloads.
+  const aspas = ['\u2018', '\u2019', '\u201A', '\u201B', '\u201C', '\u201D', '\u201E', '\u201F', '\u2032', '\u2033', '\u00B4', '\u0060', '\u02BC', '\u02B9', '\uFF07', '\uFF02', '\u00AB', '\u00BB', '\u2039', '\u203A', '\u275B', '\u275C']
+  for (const q of aspas) {
+    assert.throws(ruim({ faz: `x${q}y` }), /Check|Confira/, 'purpose with U+' + q.codePointAt(0)!.toString(16))
+    assert.throws(ruim({ nome: `Ana${q}` }), /Check|Confira/, 'name with U+' + q.codePointAt(0)!.toString(16))
+    assert.throws(() => ofertasDoPlano({ ...e, grupos: [{ ...e.grupos[0], nome: `Home${q}` }, e.grupos[1]] }, [], ''), /Check|Confira/)
+    assert.throws(() => ofertasDoPlano({ ...e, base: `/tmp/x${q}y` }, [], ''), /comandos|commands/)
+  }
+  for (const payload of ['x\u2019; Start-Process calc; \u2018', 'x\u2019 + (Invoke-Expression calc) + \u2018', 'a; rm -rf ~', 'a | calc', 'a & calc', 'a > out', '@(calc)', 'a\u00A0b\u200Bc', 'tab\there', 'a\u2028b'])
+    assert.throws(ruim({ faz: payload }), /Check|Confira/, payload)
+  assert.doesNotThrow(ruim({ faz: 'Orquestra pedidos: lê, decide (e chama) o especialista - ok, sim.' }), 'allowed set: letters, accents, digits, space and - _ . , : ( ) /')
+  assert.throws(() => ofertasDoPlano({ ...e, bots: [{ nome: 'Ana', grupo: 'nao-existe', agente: '', faz: 'x' }] }, [], ''), /"Ana".*"nao-existe"/)
+  for (const loc of ['en', 'pt-BR'] as const) for (const o of ofertasDoPlano(entrada('completa', loc, ABS), [], 'claude')) assert.match(o.comando, /^orca bot create --offer --name '[^']+' --agent claude --purpose '[^']+' --does '[^']+'$/, 'every preset command stays inside the allowed set')
   assert.equal(promptDasOfertas(ofertasDoPlano(e, e.bots.map((b) => b.nome), ''), 'en'), '', 'nothing to offer: empty prompt')
 })
 

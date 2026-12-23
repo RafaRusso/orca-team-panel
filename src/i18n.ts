@@ -131,9 +131,10 @@ export type Catalogo = {
   setupMantido: string
   setupEspecialistaRepetido: string
   setupBotForaDoPlano: string
+  setupBotSemGrupo: (bot: string, grupo: string) => string
   setupBotAindaNao: string
   setupSemPermissao: string
-  setupMotivo: Record<'sem-pasta' | 'id-diferente' | 'link' | 'nao-utf8' | 'alterada' | 'bloco-alterado' | 'previa-mudou' | 'mudou-durante' | 'sem-bloco' | 'sem-registro' | 'existe' | 'skill', string>
+  setupMotivo: Record<'sem-pasta' | 'id-diferente' | 'link' | 'nao-utf8' | 'alterada' | 'bloco-alterado' | 'previa-mudou' | 'mudou-durante' | 'sem-bloco' | 'sem-registro' | 'mudou-fora' | 'existe' | 'skill', string>
   quadroAntigo: string
   quadroErro: string
   skillSemPasta: string
@@ -365,6 +366,7 @@ const EN: Catalogo = {
   setupMantido: 'already exists, kept as it is',
   setupEspecialistaRepetido: 'The same specialist appears twice in one group. Each group can have a specialist only once.',
   setupBotForaDoPlano: 'This bot is not in the plan.',
+  setupBotSemGrupo: (bot, grupo) => `The bot "${bot}" is in the group "${grupo}", which is not in the list of groups. Choose one of the groups for it.`,
   setupBotAindaNao: 'This bot does not exist in Orca yet. Accept its card first.',
   setupSemPermissao: 'Tick the permission box for this bot first.',
   setupMotivo: {
@@ -373,11 +375,12 @@ const EN: Catalogo = {
     link: 'The bot folder or file is a link. Nothing was written.',
     'nao-utf8': 'SOUL.md is not valid UTF-8 text. Nothing was written.',
     alterada: 'This SOUL already has its own sections. Nothing was written: copy the text and paste it by hand.',
-    'bloco-alterado': 'The Team Panel block in this SOUL was edited after it was written. Nothing was written: copy the text and paste it by hand.',
+    'bloco-alterado': 'The Team Panel block in this SOUL was edited after it was written. Nothing was changed: edit the block by hand.',
     'previa-mudou': 'The SOUL or the rules changed after the preview. Look at the preview again.',
     'mudou-durante': 'The SOUL changed while I was writing; it is untouched. Try again.',
     'sem-bloco': 'There is no Team Panel block to remove.',
     'sem-registro': 'Team Panel did not write this SOUL, so there is nothing to undo.',
+    'mudou-fora': 'The SOUL changed outside the block; I will remove only the Team Panel block and keep your changes. Check the preview and confirm.',
     existe: 'already exists, kept as it is',
     skill: 'Unknown skill.'
   },
@@ -602,6 +605,7 @@ const PT_BR: Catalogo = {
   setupMantido: 'já existe, mantido como está',
   setupEspecialistaRepetido: 'O mesmo especialista aparece duas vezes num grupo. Cada grupo pode ter um especialista só uma vez.',
   setupBotForaDoPlano: 'Este bot não está no plano.',
+  setupBotSemGrupo: (bot, grupo) => `O bot "${bot}" está no grupo "${grupo}", que não está na lista de grupos. Escolha um dos grupos para ele.`,
   setupBotAindaNao: 'Este bot ainda não existe no Orca. Aceite o cartão dele primeiro.',
   setupSemPermissao: 'Marque primeiro a caixa de permissão deste bot.',
   setupMotivo: {
@@ -610,11 +614,12 @@ const PT_BR: Catalogo = {
     link: 'A pasta ou o arquivo do bot é um link. Nada foi gravado.',
     'nao-utf8': 'O SOUL.md não é texto UTF-8 válido. Nada foi gravado.',
     alterada: 'Esta SOUL já tem seções próprias. Nada foi gravado: copie o texto e cole à mão.',
-    'bloco-alterado': 'O bloco do Team Panel nesta SOUL foi editado depois de gravado. Nada foi gravado: copie o texto e cole à mão.',
+    'bloco-alterado': 'O bloco do Team Panel nesta SOUL foi editado depois de gravado. Nada foi alterado: ajuste o bloco à mão.',
     'previa-mudou': 'A SOUL ou as regras mudaram depois da prévia. Veja a prévia de novo.',
     'mudou-durante': 'A SOUL mudou enquanto eu gravava; ela ficou intacta. Tente de novo.',
     'sem-bloco': 'Não há bloco do Team Panel para remover.',
     'sem-registro': 'O Team Panel não gravou esta SOUL, então não há o que desfazer.',
+    'mudou-fora': 'A SOUL mudou fora do bloco; vou remover só o bloco do Team Panel e manter o que você mudou. Confira a prévia e confirme.',
     existe: 'já existe, mantido como está',
     skill: 'Skill desconhecida.'
   },
