@@ -8,6 +8,7 @@ import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pastaDeConfig } from './config'
 import type { SetupEntrada, SkillId } from './protocol'
+import { corpoDaSkill } from './modelos-setup'
 
 /** Frontmatter line that marks a skill installed by Team Panel. */
 export const MARCA_SKILL = 'team-panel-managed: true'
@@ -50,7 +51,7 @@ function cabecalho(texto: string): { name: string; description: string } {
 /** The file installed for an agent. Pointer (default): same name and description, a body that sends to the team folder copy. */
 export function textoGlobal(nome: SkillId, completo: string, base: string, modo: 'ponteiro' | 'completa', loc: SetupEntrada['locale']): string {
   const { name, description } = cabecalho(completo)
-  if (modo === 'completa') return completo.replace(/^---\n/, `---\n${MARCA_SKILL}\n`)
+  if (modo === 'completa') return corpoDaSkill(completo).replace(/^---\n/, `---\n${MARCA_SKILL}\n`)
   const alvo = `${barras(base)}/skills/${nome}/SKILL.md`
   const corpo = loc === 'pt-BR'
     ? `# ${name || nome}\n\nLeia \`${alvo}\` e siga. Esse arquivo, na pasta da equipe, é a versão sempre atualizada desta skill.\n`

@@ -92,7 +92,7 @@ test('setup screens end to end: minimal preset, nothing written until Apply, pro
     assert.ok(su.html().includes('data-su-gravar="Rowan"') && su.html().includes('GOLDEN RULE'))
     assert.equal(await readFile(join(raiz, 'bots', 'rowan', 'SOUL.md'), 'utf8'), ORIGINAL, 'preview writes nothing')
     await su.clique({ suGravar: 'Rowan' })
-    assert.ok((await readFile(join(raiz, 'bots', 'rowan', 'SOUL.md'), 'utf8')).includes('<!-- team-panel:inicio v1 -->'))
+    assert.ok((await readFile(join(raiz, 'bots', 'rowan', 'SOUL.md'), 'utf8')).includes('<!-- team-panel:inicio v2 -->'))
     await su.clique({ suDesfazer: 'Rowan' })
     assert.equal(await readFile(join(raiz, 'bots', 'rowan', 'SOUL.md'), 'utf8'), ORIGINAL)
     // Again, then the owner edits outside the block: undo shows a preview and removes only our block on confirm.

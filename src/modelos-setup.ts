@@ -4,9 +4,11 @@ import { ocultar } from './criar'
 import type { Locale } from './i18n'
 import type { BotSetup, GrupoSetup, RegraId, SetupEntrada, SkillId } from './protocol'
 import { modeloSkill } from './skill'
+import { skillChamarCompleta } from './skill-chamar'
+import { createHash } from 'node:crypto'
 
 /** Version of these templates; written to `kit-instalado.json` and to the SOUL block marker. */
-export const VERSAO_MODELOS = 1
+export const VERSAO_MODELOS = 2
 export const MARCA_INICIO = `<!-- team-panel:inicio v${VERSAO_MODELOS} -->`
 export const MARCA_FIM = '<!-- team-panel:fim -->'
 export const MAX_TEXTO_REGRA = 2000
@@ -66,9 +68,13 @@ Before the final answer of a turn that changed something (a rule, a skill, a bot
 Orca items, bots and automations are local to each computer: say in the HANDOFF where they live and how to recreate them.`
     case 'chamar': return pt(loc) ? `## Equipe
 
-Em todo pedido de trabalho, siga \`${b}/skills/chamar/SKILL.md\` e escolha o especialista por \`${b}/<grupo>/equipe.md\`. A pessoa não precisa dizer quem chamar.` : `## Team
+Sou coordenador: trabalho de código, investigação, teste ou revisão vai para um worker, aberto com \`orca orchestration worker-start\` seguindo \`${b}/skills/chamar/SKILL.md\`. Faço sozinho só perguntas, consultas rápidas e notas.
 
-On every work request, follow \`${b}/skills/chamar/SKILL.md\` and choose the specialist from \`${b}/<group>/equipe.md\`. The person does not have to say who to call.`
+Em todo pedido de trabalho, escolho o especialista por \`${b}/<grupo>/equipe.md\`. A pessoa não precisa dizer quem chamar.` : `## Team
+
+I am a coordinator: code, investigation, test or review work goes to a worker, opened with \`orca orchestration worker-start\` following \`${b}/skills/chamar/SKILL.md\`. I do alone only questions, quick lookups and notes.
+
+On every work request, I choose the specialist from \`${b}/<group>/equipe.md\`. The person does not have to say who to call.`
     case 'never': return pt(loc) ? `## Never (equipe)
 
 Soma-se ao "Never" original do Orca; não o substitui.
@@ -266,7 +272,8 @@ State and open items of the group so another computer or session can continue. U
 (empty)
 `
 
-export function skillChamar(e: Pick<SetupEntrada, 'locale'>): string {
+/** The short "chamar" skill written by 1.2.0 (template version 1). Kept only to recognize an untouched old file when updating. */
+export function skillChamarV1(e: Pick<SetupEntrada, 'locale'>): string {
   return pt(e.locale) ? `---
 name: chamar
 description: Escolhe o especialista certo para cada pedido de trabalho, pela tabela equipe.md do grupo.
@@ -294,8 +301,30 @@ description: Picks the right specialist for each work request, from the group's 
 `
 }
 
-/** Text of a shared skill (written to `<team folder>/skills/<id>/SKILL.md`). */
-export const textoDaSkill = (id: SkillId, e: Pick<SetupEntrada, 'base' | 'locale'>): string => id === 'memoria-viva' ? modeloSkill(e.base, e.locale) : skillChamar(e)
+/** Frontmatter lines that seal a skill Team Panel wrote: marker, template version and a hash of the rest of the file. */
+const SELO = /^team-panel-(?:managed|version|hash):.*\n/gm
+const semSelo = (texto: string) => texto.replace(/\r\n/g, '\n').replace(/^---\n([\s\S]*?)\n---\n/, (_m, fm: string) => `---\n${(fm + '\n').replace(SELO, '').replace(/\n$/, '')}\n---\n`)
+const shaTexto = (s: string) => createHash('sha256').update(s).digest('hex')
+export function selar(texto: string): string {
+  const limpo = semSelo(texto)
+  return limpo.replace(/^---\n/, `---\nteam-panel-managed: true\nteam-panel-version: ${VERSAO_MODELOS}\nteam-panel-hash: ${shaTexto(limpo)}\n`)
+}
+/** `intacta` when the file still carries our seal and nobody changed it; the version it was written with. */
+export function leSelo(texto: string): { nossa: boolean; intacta: boolean; versao: number } {
+  const t = texto.replace(/\r\n/g, '\n'), fm = /^---\n([\s\S]*?)\n---\n/.exec(t)?.[1] ?? ''
+  const nossa = fm.split('\n').includes('team-panel-managed: true')
+  const hash = /^team-panel-hash: ([0-9a-f]{64})$/m.exec(fm)?.[1], versao = Number(/^team-panel-version: (\d+)$/m.exec(fm)?.[1] ?? 0)
+  return { nossa, intacta: nossa && !!hash && hash === shaTexto(semSelo(t)), versao }
+}
+/** Body of a skill without our seal (what the person sees and what the global copies are made from). */
+export const corpoDaSkill = semSelo
+
+/** Text of a shared skill (written to `<team folder>/skills/<id>/SKILL.md`), sealed so later updates can tell it was not edited. */
+export const textoDaSkill = (id: SkillId, e: Pick<SetupEntrada, 'base' | 'locale' | 'grupos'>): string =>
+  selar(id === 'memoria-viva' ? modeloSkill(e.base, e.locale) : skillChamarCompleta(e.base, e.grupos, e.locale))
+
+/** Texts Team Panel wrote before the seal existed (1.2.0), to recognize an untouched old file. */
+export const textosAntigos = (id: SkillId, base: string): string[] => (['en', 'pt-BR'] as const).map((loc) => id === 'memoria-viva' ? modeloSkill(base, loc) : skillChamarV1({ locale: loc }))
 
 /** `BOT-SETUP.md` of a group: the SOUL block and the skills, to paste by hand (used when the person does not allow Team Panel to write to a bot). */
 export function botSetupMd(e: SetupEntrada, g: GrupoSetup): string {
