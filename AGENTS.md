@@ -5,7 +5,7 @@ Guide for contributors and AI agents working on this Orca plugin. Read before ed
 ## Overview
 
 `team-panel` is a local-only Orca plugin (`trusted-worker`):
-- **Worker (`src/`):** TypeScript running in Node.js that reads Orca CLI state and optional local team folders.
+- **Worker (`src/`):** TypeScript running in Node.js that reads Orca CLI state and optional local team folders. It is not read-only: after the person clicks **Send reply** (with the exact text shown first) it sends that one message to the bot's chat with `orca agent send`; nothing else is sent.
 - **Panel (`panel/`):** Vanilla HTML/JS/CSS rendering the live delegation flow, portraits, conversation viewer, and setup dialog.
 - **Zero external dependencies:** only Orca's built-in `orca/worker`, `orca/frame`, and `orca/testing` APIs. No network capability, no PowerShell, no Python.
 

@@ -7,7 +7,7 @@ A local-only Orca plugin that gives you a live view of your Orca bots and option
 - **Zero-state out of the box:** opens immediately with the bots you already have in Orca (including 0 bots, with a clean empty state). Nothing is written to disk and no specialists are created until you choose to configure a team folder.
 - **Cross-platform:** works on **Windows**, **macOS**, and **Linux** using pure Node.js (no PowerShell, no Python, no external runtime dependencies).
 - **Bilingual (EN + PT-BR):** automatically follows Orca's IDE language (`window.orca.locale`) with a manual override in **Configure**.
-- **Local-only & privacy-first:** no network capability, no telemetry, no bundled third-party assets.
+- **Local-only & privacy-first:** no network capability, no telemetry, no bundled third-party assets. The only thing it ever sends is a reply to a bot's chat (`orca agent send`), and only after you click **Send reply** with the exact text shown first.
 
 ## Requirements
 
@@ -66,7 +66,7 @@ Specialists are 100% opt-in and are only created when you explicitly create one.
 ## What the plugin accesses
 
 - **Orca CLI (read):** `bot list --json`, `bot item list --bot <name> --status needs-you --json` (pending bot questions), `agent list --json`, and `agent read` (for viewing conversations inside the panel).
-- **Orca CLI (write, only when you click Send reply):** `agent send --id orca_session_id:<bot chat> --text=<your reply> --json`. This is the only command that changes anything in Orca. The target chat is re-read from Orca at send time, the reply is passed as a single argument (never through a shell), and the reply text is never written to logs.
+- **Orca CLI (write, only when you click Send reply, after the exact text is shown):** `agent send --id orca_session_id:<bot chat> --text=<your reply> --json`. This is the only command that changes anything in Orca. The target chat is re-read from Orca at send time, the reply is passed as a single argument (never through a shell), and the reply text is never written to logs.
 - **Orca bot metadata (read-only):** `~/.orca/bots/<bot>` (`bot.json`, `avatar.png`/`.jpg`, `SOUL.md`, `AGENTS.md`) and Orca's own installed mascot assets when present.
 - **Configuration folder & chosen team folder:** the only places where the plugin writes. Refuses symlinks, path traversal (`..`), system folders, and your bare home directory.
 - **Desktop notifications:** optional (toggle in **Configure**).
@@ -79,7 +79,7 @@ Version 1.1.0 adds no manifest capability and still requests no network access: 
 ## Troubleshooting
 
 - **"Could not reach Orca":** make sure Orca is open and its CLI (`orca` / `orca-ide` or `ORCA_CLI_COMMAND`) is accessible, then click **Refresh**.
-- **Bot questions do not appear:** they come from items in **Needs you** (`orca bot item list`). Click **Refresh**; if Orca is closed or too old to have `bot item`, the panel shows a note after a manual refresh.
+- **Bot questions do not appear:** they come from items in **Needs you** (`orca bot item list`). Click **Refresh**; if Orca is closed or too old to have `bot item`, the panel shows a note until a later read succeeds.
 - **Bot shown under "No side":** open **Configure → Bots** and assign its side manually.
 - **"Team folder does not respond":** the configured folder was moved or its disk/sync drive is unavailable. The panel continues showing your Orca bots until it returns.
 - **Large bot avatar takes a moment to appear:** the Orca bridge caps single messages around 60 KB, so larger avatars are transferred in chunks and resized in the panel.

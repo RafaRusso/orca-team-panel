@@ -1,4 +1,4 @@
-// Live agent discovery (`orca agent list --json`) and "working without log" detection. Read-only.
+// Live agent discovery (`orca agent list --json`) and "working without log" detection. Reads only, except orcaEnvia (one orca agent send, called only for an explicit panel reply).
 import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'

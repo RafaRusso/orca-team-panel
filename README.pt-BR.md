@@ -7,7 +7,7 @@ Plugin local do Orca que mostra a sua equipe de bots e especialistas opcionais a
 - **Zero-state de fábrica:** abre imediatamente com os bots que você já tem no Orca (inclusive 0 bots, com estado vazio acolhedor). Nada é gravado em disco e nenhum especialista é criado até você escolher configurar uma pasta de equipe.
 - **Multiplataforma:** funciona em **Windows**, **macOS** e **Linux** em Node.js puro (sem PowerShell, sem Python, sem dependências externas).
 - **Bilíngue (EN + PT-BR):** acompanha automaticamente o idioma da IDE do Orca (`window.orca.locale`), com troca manual em **Configurar**.
-- **100% local e privado:** sem permissão de rede, sem telemetria e sem imagens de terceiros no pacote.
+- **100% local e privado:** sem permissão de rede, sem telemetria e sem imagens de terceiros no pacote. A única coisa que ele envia é a resposta ao chat de um bot (`orca agent send`), e só depois que você clica em **Enviar resposta**, com o texto exato mostrado antes.
 
 ## O que você precisa
 
@@ -66,7 +66,7 @@ Especialistas são 100% opcionais e só são criados quando você escolhe criar 
 ## O que o plugin acessa
 
 - **CLI do Orca (leitura):** `bot list --json`, `bot item list --bot <nome> --status needs-you --json` (perguntas pendentes dos bots), `agent list --json` e `agent read` (para ler a conversa dentro do painel).
-- **CLI do Orca (escrita, só quando você clica em Enviar resposta):** `agent send --id orca_session_id:<chat do bot> --text=<sua resposta> --json`. É o único comando que altera algo no Orca. O chat de destino é lido de novo no Orca na hora do envio, a resposta vai como um único argumento (nunca por um shell) e o texto da resposta nunca é gravado em logs.
+- **CLI do Orca (escrita, só quando você clica em Enviar resposta, depois de ver o texto exato):** `agent send --id orca_session_id:<chat do bot> --text=<sua resposta> --json`. É o único comando que altera algo no Orca. O chat de destino é lido de novo no Orca na hora do envio, a resposta vai como um único argumento (nunca por um shell) e o texto da resposta nunca é gravado em logs.
 - **Metadados dos bots do Orca (só leitura):** `~/.orca/bots/<bot>` (`bot.json`, `avatar.png`/`.jpg`, `SOUL.md`, `AGENTS.md`) e os mascotes da própria instalação do Orca quando presentes.
 - **Pasta de configuração e pasta da equipe escolhida:** únicos locais onde o plugin grava. Recusa links simbólicos, `..`, pastas do sistema e a pasta pessoal inteira.
 - **Avisos no desktop:** opcionais (liga/desliga em Configurar).
@@ -79,7 +79,7 @@ A versão 1.1.0 não adiciona capability ao manifesto e continua sem pedir acess
 ## Problemas comuns
 
 - **"Não consegui falar com o Orca":** verifique se o Orca está aberto e o CLI (`orca` / `orca-ide` ou `ORCA_CLI_COMMAND`) está acessível, e clique em **Atualizar**.
-- **As perguntas dos bots não aparecem:** elas vêm de itens em **Precisa de você** (`orca bot item list`). Clique em **Atualizar**; se o Orca estiver fechado ou antigo demais para ter `bot item`, o painel mostra um aviso depois de uma atualização manual.
+- **As perguntas dos bots não aparecem:** elas vêm de itens em **Precisa de você** (`orca bot item list`). Clique em **Atualizar**; se o Orca estiver fechado ou antigo demais para ter `bot item`, o painel mostra um aviso até uma leitura dar certo.
 - **Bot em "Sem lado":** abra **Configurar → Bots** e escolha o lado dele.
 - **"A pasta da equipe não responde":** a pasta foi movida ou o disco/nuvem está indisponível. O painel segue mostrando os bots do Orca até ela voltar.
 - **Foto grande de bot demora um pouco:** a ponte do Orca limita cada mensagem a cerca de 60 KB; fotos maiores chegam em pedaços e são reduzidas no painel.
