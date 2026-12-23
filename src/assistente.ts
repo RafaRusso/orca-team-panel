@@ -114,9 +114,12 @@ export async function validarPasta(caminho: string, teste: (dir: string) => Prom
  * Idempotently prepares the configured team folder structure (one subfolder per side with equipe.md, personas/, memoria/, diario/).
  * Never overwrites existing files.
  */
-export async function prepararBase(): Promise<string[]> {
-  const c = configAtual(), base = c.baseDir
-  const loc = localeAtual(), cat = t(loc)
+export async function prepararBase(alvo?: { caminho: string; lados: { id: string; nome: string }[] }): Promise<string[]> {
+  const c = configAtual(), loc = localeAtual(), cat = t(loc)
+  // With an explicit target the folder is prepared before the configuration is saved (nothing is persisted if it fails).
+  if (alvo) { const invalido = caminhoBaseValido(alvo.caminho); if (invalido) throw new Error(invalido) }
+  const base = alvo ? normalizaBase(alvo.caminho) : c.baseDir
+  const lados = alvo ? alvo.lados : c.lados
   if (!base) throw new Error(cat.semBase)
   const feitos: string[] = []
   try {
@@ -131,7 +134,7 @@ export async function prepararBase(): Promise<string[]> {
       try { await writeFile(p, conteudo, { flag: 'wx' }); feitos.push(partes.join('/')) } catch (e) { if ((e as { code?: string }).code !== 'EEXIST') throw e }
     }
     await pasta()
-    for (const l of c.lados) {
+    for (const l of lados) {
       await pasta(l.id)
       for (const sub of ['personas', 'memoria', 'diario']) await pasta(l.id, sub)
       await arquivo(modeloEquipe(l.nome, c.padroes.grupo, loc), l.id, 'equipe.md')

@@ -755,3 +755,57 @@ test('Configurar: pasta inválida ou de sistema ao marcar o aviso mostra o motiv
     await w.deactivate(); await rm(raiz, { recursive: true, force: true })
   }
 })
+
+test('Configurar: se a pasta não puder ser criada, a configuração em disco não muda (atômico) e o erro fica visível', async () => {
+  const { raiz, cfg, w } = await ambiente({}, 'en-US')
+  const pasta = join(raiz, 'Team ruim')
+  await mkdir(pasta, { recursive: true }); await writeFile(join(pasta, 'geral'), 'sou um arquivo no lugar da pasta do lado')
+  const janela = elemento(), antigo = (globalThis as any).document
+  ;(globalThis as any).document = { getElementById: (id: string) => id === 'assistente' ? janela : null }
+  setLocale('en')
+  try {
+    const { assistente } = await import('../panel/assistente.js')
+    const api = { plugin: { request: async (n: string, a?: unknown) => { const r = await (w as any).request(n, a); return n === 'equipe.estado' ? { ...r, sugestao: pasta } : r } } }
+    const as = assistente(api, async () => {})
+    const corpo = janela.querySelector('#as-corpo'), continuar = janela.querySelector('#as-continuar')
+    as.abre(await api.plugin.request('equipe.estado'))
+    for (let i = 0; i < 10 && !corpo.innerHTML.includes('data-recurso="alarme"'); i++) await continuar.onclick()
+    await corpo.handlers.change[0]({ target: { dataset: { recurso: 'alarme' }, checked: true } })
+    assert.ok(corpo.innerHTML.includes('data-acao="alarmeCriar"'))
+    await corpo.handlers.click[0]({ target: botao({ acao: 'alarmeCriar' }) })
+    assert.equal(await existe(cfg), false, 'a configuração nunca foi gravada')
+    assert.equal((await w.request('equipe.estado')).config.baseDir, '', 'em memória também não mudou')
+    assert.ok(corpo.innerHTML.includes('role="alert"') && corpo.innerHTML.includes('data-acao="alarmeCriar"') && !corpo.innerHTML.includes('data-alarme="skill"'), 'erro visível e nenhuma oferta de skill')
+    assert.equal(await readFile(join(pasta, 'geral'), 'utf8'), 'sou um arquivo no lugar da pasta do lado', 'nada sobrescrito')
+    assert.equal(await existe(join(pasta, 'skills')), false)
+  } finally {
+    ;(globalThis as any).document = antigo
+    setLocale('pt-BR')
+    await w.deactivate(); await rm(raiz, { recursive: true, force: true })
+  }
+})
+
+test('Configurar: em pasta de equipe já existente a configuração é gravada antes de oferecer a skill', async () => {
+  const { raiz, cfg, w } = await ambiente({}, 'en-US')
+  const pasta = join(raiz, 'Team pronta')
+  await mkdir(join(pasta, 'geral'), { recursive: true }); await writeFile(join(pasta, 'geral', 'equipe.md'), '# Team\n')
+  const janela = elemento(), antigo = (globalThis as any).document
+  ;(globalThis as any).document = { getElementById: (id: string) => id === 'assistente' ? janela : null }
+  setLocale('en')
+  try {
+    const { assistente } = await import('../panel/assistente.js')
+    const api = { plugin: { request: async (n: string, a?: unknown) => { const r = await (w as any).request(n, a); return n === 'equipe.estado' ? { ...r, sugestao: pasta } : r } } }
+    const as = assistente(api, async () => {})
+    const corpo = janela.querySelector('#as-corpo'), continuar = janela.querySelector('#as-continuar')
+    as.abre(await api.plugin.request('equipe.estado'))
+    for (let i = 0; i < 10 && !corpo.innerHTML.includes('data-recurso="alarme"'); i++) await continuar.onclick()
+    await corpo.handlers.change[0]({ target: { dataset: { recurso: 'alarme' }, checked: true } })
+    assert.ok(corpo.innerHTML.includes('data-alarme="skill"'))
+    assert.equal((await lerConfigDoDisco(cfg)).config.baseDir, pasta, 'configuração já está no disco')
+    assert.equal(await existe(join(pasta, 'skills')), false, 'e a skill ainda não foi gravada')
+  } finally {
+    ;(globalThis as any).document = antigo
+    setLocale('pt-BR')
+    await w.deactivate(); await rm(raiz, { recursive: true, force: true })
+  }
+})

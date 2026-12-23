@@ -149,35 +149,44 @@ export function assistente(api, aoFechar, aoMudarIdioma) {
   }
   /** Switching to team-folder mode adds steps, so the current step is found by name to stay on "status". */
   const ficaNoStatus = () => { st.idx = Math.max(0, ordem().indexOf('status')) }
-  /** Checking the alert: validate the folder (suggested or chosen) and, if it needs creating, ask first. Nothing is written here. */
+  /** Checking the alert: validate the folder (suggested or chosen) and, if it must be created, ask first. Nothing is written here
+   *  unless the folder already is a team folder; then the setup is saved before the skill is offered. */
   async function iniciaAlarme() {
     const caminho = ((st.modo === 'pasta' && st.baseDir.trim()) || st.sugestao).trim()
+    const antes = { modo: st.modo, baseDir: st.baseDir, alarme: st.recursos.alarme, layout: st.layout }
     trava(true); diz('')
     try {
       const r = await api.plugin.request('equipe.pasta.validar', { caminho })
       if (!r.ok) { st.recursos.alarme = false; st.alarme = { fase: 'erro', msg: r.motivo || A.erroSalvar } }
       else if (r.estado === 'nova' || !r.temEquipe) { st.recursos.alarme = false; st.alarme = { fase: 'confirma', caminho, existe: r.estado === 'existente' } }
-      else { st.modo = 'pasta'; st.baseDir = caminho; st.layout = r.layout ?? null; st.recursos.alarme = true; ficaNoStatus(); st.alarme = { fase: 'skill', msg: '' } }
-    } catch { st.recursos.alarme = false; st.alarme = { fase: 'erro', msg: A.erroSalvar } } finally { trava(false); desenha() }
+      else {
+        st.modo = 'pasta'; st.baseDir = caminho; st.layout = r.layout ?? null; st.recursos.alarme = true; ficaNoStatus()
+        await grava(st.idx, false)
+        st.alarme = { fase: 'skill', msg: '' }
+      }
+    } catch (e) {
+      Object.assign(st, { modo: antes.modo, baseDir: antes.baseDir, layout: antes.layout }); st.recursos.alarme = antes.alarme; ficaNoStatus()
+      st.alarme = { fase: 'erro', msg: `${A.erroSalvar} ${e instanceof Error ? e.message : ''}`.trim() }
+    } finally { trava(false); desenha() }
   }
-  /** After the explicit "Create folder" click: saves the setup and creates the minimal structure (never overwrites). */
+  /** After the explicit "Create folder" click: the folder is created first and the setup is saved only if that worked
+   *  (a failure leaves the saved configuration untouched). Never overwrites a file. */
   async function criaPastaAlarme() {
     const a = st.alarme, antes = { modo: st.modo, baseDir: st.baseDir, alarme: st.recursos.alarme, layout: st.layout }
     trava(true); diz('')
     try {
       const v = await api.plugin.request('equipe.pasta.validar', { caminho: a.caminho })
       if (!v.ok) throw new Error(v.motivo || A.erroSalvar)
+      const prep = await api.plugin.request('equipe.pasta.preparar', { caminho: a.caminho, lados: st.lados.map((l) => ({ id: slugDoLado(l.id), nome: l.nome.trim() })) })
+      if (!prep.ok) throw new Error(prep.erro || A.erroSalvar)
       st.modo = 'pasta'; st.baseDir = a.caminho; st.layout = v.layout ?? null; st.recursos.alarme = true; ficaNoStatus()
       await grava(st.idx, false)
-      const prep = await api.plugin.request('equipe.pasta.preparar')
-      if (!prep.ok) throw new Error(prep.erro || A.erroSalvar)
       st.alarme = { fase: 'skill', msg: A.alarmeCriada(prep.criados?.length ?? 0) }
     } catch (e) {
       Object.assign(st, { modo: antes.modo, baseDir: antes.baseDir, layout: antes.layout }); st.recursos.alarme = antes.alarme; ficaNoStatus()
       st.alarme = { ...a, erro: `${A.erroSalvar} ${e instanceof Error ? e.message : ''}`.trim() }
     } finally { trava(false); desenha() }
-  }
-  async function instalaSkill() {
+  }  async function instalaSkill() {
     trava(true); diz('')
     try {
       const r = await api.plugin.request('equipe.skill.instalar', { caminho: st.baseDir })
