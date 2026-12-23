@@ -934,3 +934,26 @@ test('Editar do bot: o seletor de lado só aparece para bot, lista os lados e "S
     await w.deactivate(); await rm(raiz, { recursive: true, force: true })
   }
 })
+
+test('Retratos: o mesmo especialista em dois grupos mostra a foto de cada grupo (chave de foto por grupo/id)', async () => {
+  const { raiz, base, w } = await ambiente({}, 'en-US')
+  const png = (cor: number) => { const b = Buffer.alloc(300 + cor); Buffer.from('UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAUAmJaQAA3AA/v02aAA=', 'base64').copy(b); return 'data:image/webp;base64,' + b.toString('base64') }
+  await w.request('equipe.config.gravar', { config: config({ idioma: 'en', baseDir: base, assistente: { passo: 7, concluido: true } }) })
+  await w.request('equipe.pasta.preparar')
+  for (const [l, n] of [['pessoal', 1], ['trabalho', 2]] as const) assert.equal((await w.request('equipe.criar', { lado: l, nome: 'Dani', funcao: 'Docs', contexto: 'x', imagem: png(n) })).ok, true)
+  const pedidos: unknown[] = []
+  const dom = await montaPainel(w, 'en-US', { 'equipe.foto': (a?: unknown) => { pedidos.push(a); return (w as any).request('equipe.foto', a) } })
+  try {
+    for (const fn of dom.docHandlers.click ?? []) await fn({ target: { closest: (s: string) => s === 'button' ? { dataset: { modo: 'retratos' }, closest: () => null } : null } })
+    const html: string = dom.vista.innerHTML
+    const src = (l: string) => new RegExp(`data-id="dani" data-lado-de="${l}"><img class="retrato foto" src="([^"]+)"`).exec(html)?.[1]
+    const a = src('pessoal'), b = src('trabalho')
+    assert.ok(a && b, 'both cards have a photo')
+    assert.notEqual(a, b, 'each group shows its own photo')
+    assert.ok(pedidos.some((p: any) => p.id === 'dani' && p.lado === 'pessoal') && pedidos.some((p: any) => p.id === 'dani' && p.lado === 'trabalho'), JSON.stringify(pedidos))
+    assert.ok(!pedidos.some((p: any) => !p.id), 'no photo request without id')
+  } finally {
+    dom.desmonta(); setLocale('pt-BR')
+    await w.deactivate(); await rm(raiz, { recursive: true, force: true })
+  }
+})

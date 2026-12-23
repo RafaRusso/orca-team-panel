@@ -1051,7 +1051,7 @@ test('emoji vazio no Editar é "sem emoji" (gravado explicitamente); ausente her
   assert.deepEqual(await editar(b, { lado: 'pessoal', id: 'bia', emoji: '' }), { ok: true }); assert.equal(await emojiDe('bia'), '')
   // o painel: cartão e título não mostram emoji vazio
   const js = await ler(join(process.cwd(), 'panel', 'equipe.js'), 'utf8')
-  assert.ok(js.includes("(m.emoji && fotos[fk(m)] ? m.emoji + ' ' : '')") && js.includes('t(m.emoji || m.nome[0])'), 'emoji vazio: sem emoji no título e inicial no lugar do ícone')
+  assert.ok(js.includes("(m.emoji && fotos[fk(m)] ? m.emoji + ' ' : '')") && js.includes('`${m.lado}/${m.id}`') && js.includes('t(m.emoji || m.nome[0])'), 'emoji vazio: sem emoji no título e inicial no lugar do ícone')
   await rm(b, { recursive: true })
 })
 

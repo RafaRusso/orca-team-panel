@@ -35,7 +35,7 @@ try { lado = localStorage.getItem('lado') || 'tudo'; modo = localStorage.getItem
 document.addEventListener('load', (e) => { const i = e.target; if (i?.tagName === 'IMG' && i.classList.contains('retrato')) i.classList.toggle('px', (dados?.imagemPixelAte ?? 0) > 0 && i.naturalWidth > 0 && i.naturalWidth <= dados.imagemPixelAte) }, true)
 /** Worker photo, emoji, or initial letter. No images are bundled in the panel. */
 /** Photo cache key: a bot has one photo; a specialist has one per group (identity is group + id). */
-const fk = (m) => !m?.id ? '' : m.id === 'voce' || m.bot || !m.lado ? m.id : `/`
+const fk = (m) => !m?.id ? '' : m.id === 'voce' || m.bot || !m.lado ? m.id : `${m.lado}/${m.id}`
 function retrato(m) {
   if (fotos[fk(m)]) return `<img class="retrato foto" src="${fotos[fk(m)]}" alt="">`
   return `<div class="retrato sem" aria-hidden="true">${t(m.emoji || m.nome[0])}</div>`
@@ -270,7 +270,7 @@ function diz(s) { recado.textContent = s; clearTimeout(some); if (s) some = setT
 
 import { cadastro } from './cadastro.js'
 const iniciar = cadastro(api, (l) => dados?.membros?.find((m) => m.bot && m.lado === l)?.nome ?? '', (l) => nomeLado(l), async (id, l) => {
-  for (const k of [id, `/`]) { delete fotos[k]; delete chaves[k] }
+  for (const k of [id, `${l}/${id}`]) { delete fotos[k]; delete chaves[k] }
   await atualiza(true)
   const alvo = vista.querySelector(`button[data-id="${CSS.escape(id)}"][data-lado-de="${l}"]`)
   alvo?.focus()
@@ -459,7 +459,7 @@ async function relerTudo() {
 }
 
 const editor = edicao(api, nomeLado, async (id, l) => {
-  if (id) for (const k of [id, `/`]) { delete fotos[k]; delete chaves[k] }
+  if (id) for (const k of [id, `${l}/${id}`]) { delete fotos[k]; delete chaves[k] }
   ultimoHtml = ''
   await atualiza(true)
   if (id && tela.nome === 'membro') await abreMembro(id, l)
