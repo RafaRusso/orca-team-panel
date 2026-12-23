@@ -88,6 +88,9 @@ declare module 'orca' {
     'equipe.setup.plano': { input: { entrada: SetupEntrada }; output: { ok: boolean; erro?: string; plano?: Plano } }
     'equipe.setup.aplicar': { input: { entrada: SetupEntrada; hashPlano: string }; output: { ok: boolean; erro?: string; resultado: ItemResultado[] } }
     'equipe.setup.bots': { input: { bots: { nome: string; grupo: string }[]; forcar?: boolean }; output: { ok: boolean; erro?: string; bots: EstadoBotSetup[] } }
+    'equipe.setup.previa': { input: { entrada: SetupEntrada; bot: string }; output: { ok: boolean; erro?: string; estado?: 'novo' | 'igual' | 'bloqueado'; motivo?: string; antes?: string; depois?: string; hash?: string; bloco?: string } }
+    'equipe.setup.completar': { input: { entrada: SetupEntrada; bot: string; hashPrevia: string; permitido: boolean }; output: { ok: boolean; erro?: string; resultado: ItemResultado[] } }
+    'equipe.setup.desfazer': { input: { bot: string }; output: { ok: boolean; erro?: string; restaurado: boolean } }
     'equipe.bot.lado': { input: { id: string; lado: string }; output: { ok: boolean; erro?: string } }
     'equipe.skill.instalar': { input: { caminho: string }; output: { ok: boolean; erro?: string; caminho?: string; jaExistia?: boolean } }
     'equipe.perguntas': { input: { forcar?: boolean } | undefined; output: { ok: boolean; erro?: string; perguntas: PerguntaBot[] } }

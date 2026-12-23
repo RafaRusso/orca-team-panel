@@ -9,7 +9,10 @@ import { traduzErroDeDisco } from './erros'
 import { normalizaTagLocale, resolveLocale, t } from './i18n'
 import { mudarLadoDoBot } from './ladobot'
 import type { EstadoBotSetup, ItemResultado, PresetId, SetupEntrada } from './protocol'
-import { aplicarEspecialistas, aplicarPasta, configDoSetup, montaPlano, validaEntrada } from './setup'
+import { aplicarEspecialistas, aplicarPasta, configDoSetup, montaPlano, regrasAplicaveis, validaEntrada } from './setup'
+import { blocoSoul, textoDaSkill } from './modelos-setup'
+import { copiarSkill } from './skillbot'
+import { desfazerSoul, escreverSoul, previaSoul } from './soulbot'
 
 export type DepsSetup = {
   lerOrca: (args: string[]) => Promise<any>
@@ -102,5 +105,68 @@ export function criaSetup(d: DepsSetup) {
     return { ok: true, bots: estado }
   }
 
-  return { preset, plano, aplicar, bots }
+  /** The Orca bot (id, name) of a planned bot, re-read from `orca bot list` (never from the panel). */
+  async function botDoOrca(nome: unknown) {
+    if (typeof nome !== 'string' || !nome.trim()) return null
+    const lista = botsDoOrca(await d.lerOrca(['bot', 'list', '--json']))
+    return lista.find((b) => b.nome.toLowerCase() === nome.trim().toLowerCase()) ?? null
+  }
+  /** SOUL block for a planned bot: the rules that apply (dependencies met) for its group, with skill pointers. */
+  function blocoDoBot(e: SetupEntrada, nome: string): string | null {
+    const b = e.bots.find((x) => String(x.nome).trim().toLowerCase() === nome.trim().toLowerCase())
+    const g = b && e.grupos.find((x) => x.id === b.grupo)
+    if (!g) return null
+    const { ativas } = regrasAplicaveis(e)
+    return blocoSoul({ ...e, regras: e.regras.filter((r) => ativas.includes(r.id)) }, g)
+  }
+  const motivoTexto = (m?: string) => m ? (t(localeAtual()).setupMotivo[m as keyof ReturnType<typeof t>['setupMotivo']] ?? m) : undefined
+
+  async function previa(x?: { entrada?: unknown; bot?: unknown }) {
+    const cat = t(localeAtual())
+    try {
+      const e = validaEntrada(x?.entrada)
+      const bloco = blocoDoBot(e, String(x?.bot ?? ''))
+      if (bloco === null) return { ok: false, erro: cat.setupBotForaDoPlano }
+      const b = await botDoOrca(x?.bot)
+      if (!b) return { ok: false, erro: cat.setupBotAindaNao }
+      const p = await previaSoul(b, bloco)
+      return { ok: true, estado: p.estado, antes: p.antes.slice(0, 20000), depois: p.depois.slice(0, 20000), hash: p.hash, bloco, ...(p.motivo ? { motivo: motivoTexto(p.motivo) } : {}) }
+    } catch (err) { return { ok: false, erro: msg(err, cat.orcaNaoRespondeu) } }
+  }
+
+  /** Writes the approved SOUL block (and copies the skills in copy mode). Requires the exact preview hash. */
+  async function completar(x?: { entrada?: unknown; bot?: unknown; hashPrevia?: unknown; permitido?: unknown }): Promise<{ ok: boolean; erro?: string; resultado: ItemResultado[] }> {
+    const cat = t(localeAtual())
+    if (x?.permitido !== true) return { ok: false, erro: cat.setupSemPermissao, resultado: [] }
+    try {
+      const e = validaEntrada(x?.entrada)
+      const bloco = blocoDoBot(e, String(x?.bot ?? ''))
+      if (bloco === null) return { ok: false, erro: cat.setupBotForaDoPlano, resultado: [] }
+      const b = await botDoOrca(x?.bot)
+      if (!b) return { ok: false, erro: cat.setupBotAindaNao, resultado: [] }
+      if (typeof x?.hashPrevia !== 'string') return { ok: false, erro: cat.setupHashMudou, resultado: [] }
+      const r = await escreverSoul(b, bloco, x.hashPrevia)
+      const resultado: ItemResultado[] = [{ ...r, ...(r.motivo ? { motivo: motivoTexto(r.motivo) } : {}) }]
+      if (r.estado === 'criado' || r.estado === 'igual') {
+        for (const s of e.skills) if (s.modo === 'copia' && (s.id === 'memoria-viva' || e.especialistas.length)) {
+          const c = await copiarSkill(b, s.id, textoDaSkill(s.id, e))
+          resultado.push({ ...c, ...(c.motivo ? { motivo: motivoTexto(c.motivo) } : {}) })
+        }
+      }
+      d.log(`setup: soul ${r.estado}${r.motivo ? ' ' + r.motivo : ''}`)
+      return { ok: r.estado !== 'bloqueado' && r.estado !== 'erro', ...(r.estado === 'bloqueado' ? { erro: motivoTexto(r.motivo) ?? cat.setupNaoGravou } : {}), resultado }
+    } catch (err) { d.log('setup: soul nao gravada'); return { ok: false, erro: msg(err, cat.setupNaoGravou), resultado: [] } }
+  }
+
+  async function desfazer(x?: { bot?: unknown }) {
+    const cat = t(localeAtual())
+    try {
+      const b = await botDoOrca(x?.bot)
+      if (!b) return { ok: false, erro: cat.setupBotAindaNao, restaurado: false }
+      const r = await desfazerSoul(b)
+      return r.estado === 'criado' ? { ok: true, restaurado: true } : { ok: false, erro: motivoTexto(r.motivo) ?? cat.setupNaoGravou, restaurado: false }
+    } catch (err) { return { ok: false, erro: msg(err, cat.setupNaoGravou), restaurado: false } }
+  }
+
+  return { preset, plano, aplicar, bots, previa, completar, desfazer }
 }

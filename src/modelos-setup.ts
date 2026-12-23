@@ -104,7 +104,20 @@ export function textoDaRegra(id: RegraId, e: SetupEntrada, grupo?: GrupoSetup): 
   return ocultar(editado.replace(/\r\n?/g, '\n').trim())
 }
 
-/** SOUL block for one group: the selected SOUL rules between the markers. Null when a rule text is not acceptable. */
+/** Skills section of the SOUL block: since a bot does not always see skills in its own folder, the SOUL points to the shared files. */
+export function secaoSkills(e: SetupEntrada): string {
+  if (!e.base) return ''
+  const b = barras(e.base), linhas: string[] = []
+  for (const s of e.skills) {
+    if (s.id === 'chamar' && !e.especialistas.length) continue
+    linhas.push(s.id === 'memoria-viva'
+      ? (pt(e.locale) ? `- Em todo pedido, antes de agir, leia e siga \`${b}/skills/memoria-viva/SKILL.md\`.` : `- On every request, before acting, read and follow \`${b}/skills/memoria-viva/SKILL.md\`.`)
+      : (pt(e.locale) ? `- Em todo pedido de trabalho, antes de escolher quem faz, leia e siga \`${b}/skills/chamar/SKILL.md\`.` : `- On every work request, before choosing who does it, read and follow \`${b}/skills/chamar/SKILL.md\`.`))
+  }
+  return linhas.length ? `${pt(e.locale) ? '## Skills (equipe)' : '## Skills (team)'}\n\n${linhas.join('\n')}` : ''
+}
+
+/** SOUL block for one group: the selected SOUL rules and the skill pointers between the markers. Null when a rule text is not acceptable. */
 export function blocoSoul(e: SetupEntrada, grupo: GrupoSetup): string | null {
   const partes: string[] = []
   for (const id of ['memoria-viva', 'base-atualizada', 'chamar', 'never'] as RegraId[]) {
@@ -113,6 +126,7 @@ export function blocoSoul(e: SetupEntrada, grupo: GrupoSetup): string | null {
     if (texto === null) return null
     partes.push(texto)
   }
+  if (partes.length) { const s = secaoSkills(e); if (s) partes.push(s) }
   return partes.length ? `${MARCA_INICIO}\n${partes.join('\n\n')}\n${MARCA_FIM}\n` : ''
 }
 

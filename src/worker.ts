@@ -195,6 +195,9 @@ export function iniciar(orca: OrcaWorkerApi, baseFixa?: string, dep: Partial<Dep
   trata('equipe.setup.plano', (x) => setup.plano(x))
   trata('equipe.setup.aplicar', (x) => setup.aplicar(x))
   trata('equipe.setup.bots', (x) => setup.bots(x))
+  trata('equipe.setup.previa', (x) => setup.previa(x))
+  trata('equipe.setup.completar', (x) => setup.completar(x))
+  trata('equipe.setup.desfazer', (x) => setup.desfazer(x))
   trata('equipe.bot.lado', async (x?: { id?: unknown; lado?: unknown }) => {
     await bots()
     const r = await mudarLadoDoBot(x ?? {})

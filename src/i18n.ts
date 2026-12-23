@@ -130,6 +130,10 @@ export type Catalogo = {
   setupNaoGravou: string
   setupMantido: string
   setupEspecialistaRepetido: string
+  setupBotForaDoPlano: string
+  setupBotAindaNao: string
+  setupSemPermissao: string
+  setupMotivo: Record<'sem-pasta' | 'id-diferente' | 'link' | 'nao-utf8' | 'alterada' | 'bloco-alterado' | 'previa-mudou' | 'mudou-durante' | 'sem-bloco' | 'sem-registro' | 'existe' | 'skill', string>
   quadroAntigo: string
   quadroErro: string
   skillSemPasta: string
@@ -359,6 +363,23 @@ const EN: Catalogo = {
   setupNaoGravou: 'The team folder could not be prepared. Nothing about the configuration was saved.',
   setupMantido: 'already exists, kept as it is',
   setupEspecialistaRepetido: 'A specialist name is already in another group. Each specialist can be in one group only.',
+  setupBotForaDoPlano: 'This bot is not in the plan.',
+  setupBotAindaNao: 'This bot does not exist in Orca yet. Accept its card first.',
+  setupSemPermissao: 'Tick the permission box for this bot first.',
+  setupMotivo: {
+    'sem-pasta': 'The bot folder was not found.',
+    'id-diferente': 'The bot folder does not match this bot (different id in bot.json). Nothing was written.',
+    link: 'The bot folder or file is a link. Nothing was written.',
+    'nao-utf8': 'SOUL.md is not valid UTF-8 text. Nothing was written.',
+    alterada: 'This SOUL already has its own sections. Nothing was written: copy the text and paste it by hand.',
+    'bloco-alterado': 'The Team Panel block in this SOUL was edited after it was written. Nothing was written: copy the text and paste it by hand.',
+    'previa-mudou': 'The SOUL or the rules changed after the preview. Look at the preview again.',
+    'mudou-durante': 'The SOUL changed while I was writing; it is untouched. Try again.',
+    'sem-bloco': 'There is no Team Panel block to remove.',
+    'sem-registro': 'Team Panel did not write this SOUL, so there is nothing to undo.',
+    existe: 'already exists, kept as it is',
+    skill: 'Unknown skill.'
+  },
   respostaIncerta: 'Orca took too long to answer. The reply may or may not have arrived: check the chat before sending again.',
   agenteNaoAtivo: 'This agent is no longer active.',
 
@@ -578,6 +599,23 @@ const PT_BR: Catalogo = {
   setupNaoGravou: 'Não consegui preparar a pasta da equipe. Nada da configuração foi gravado.',
   setupMantido: 'já existe, mantido como está',
   setupEspecialistaRepetido: 'Um especialista já está em outro grupo. Cada especialista fica em um grupo só.',
+  setupBotForaDoPlano: 'Este bot não está no plano.',
+  setupBotAindaNao: 'Este bot ainda não existe no Orca. Aceite o cartão dele primeiro.',
+  setupSemPermissao: 'Marque primeiro a caixa de permissão deste bot.',
+  setupMotivo: {
+    'sem-pasta': 'Não achei a pasta do bot.',
+    'id-diferente': 'A pasta do bot não confere com este bot (id diferente no bot.json). Nada foi gravado.',
+    link: 'A pasta ou o arquivo do bot é um link. Nada foi gravado.',
+    'nao-utf8': 'O SOUL.md não é texto UTF-8 válido. Nada foi gravado.',
+    alterada: 'Esta SOUL já tem seções próprias. Nada foi gravado: copie o texto e cole à mão.',
+    'bloco-alterado': 'O bloco do Team Panel nesta SOUL foi editado depois de gravado. Nada foi gravado: copie o texto e cole à mão.',
+    'previa-mudou': 'A SOUL ou as regras mudaram depois da prévia. Veja a prévia de novo.',
+    'mudou-durante': 'A SOUL mudou enquanto eu gravava; ela ficou intacta. Tente de novo.',
+    'sem-bloco': 'Não há bloco do Team Panel para remover.',
+    'sem-registro': 'O Team Panel não gravou esta SOUL, então não há o que desfazer.',
+    existe: 'já existe, mantido como está',
+    skill: 'Skill desconhecida.'
+  },
   respostaIncerta: 'O Orca demorou a responder. A resposta pode ou não ter chegado: confira o chat antes de enviar de novo.',
   agenteNaoAtivo: 'Este agente não está mais ativo.',
 
