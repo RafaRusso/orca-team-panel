@@ -28,6 +28,7 @@ Guide for contributors and AI agents working on this Orca plugin. Read before ed
 | Pure Markdown parser/editor for `equipe.md` | `src/equipemd.ts` |
 | Panel display overrides (`painel.json`) | `src/painel.ts` |
 | Conversation reader (`orca agent read`) & workspace focus | `src/conversa.ts`, `src/abrir.ts` |
+| Optional work log skill (`<team folder>/skills/memoria-viva/SKILL.md`) | `src/skill.ts` (`instalarSkill`, `modeloSkill`), `equipe.skill.instalar` |
 | Pending bot questions (`orca bot item list`) & direct reply (`orca agent send`) | `src/perguntas.ts`, `orcaEnvia` in `src/agentes.ts`, `panel/resposta.js` |
 | Worker ↔ Panel protocol types | `src/protocol.ts` |
 | Worker request handlers & lifecycle | `src/worker.ts` |
@@ -66,6 +67,7 @@ Tests run in temporary directories using `TEAM_PANEL_CONFIG_DIR` / `EQUIPE_CONFI
 - `.equipe-criar.lock` (`comTrava` in `src/editar.ts`, `criar` in `src/criar.ts`): prevents concurrent mutations.
 - `lerPainelSeguro()` in `src/painel.ts`: failed reads never silently become empty state.
 - `capabilities` in `orca-plugin.json`: keep minimal, never add network access.
+- `instalarSkill()` in `src/skill.ts`: validates the folder with `caminhoBaseValido`, requires it to exist and not be a symlink, writes through `seguro()` with `wx` (never overwrites). The Configure flow creates the team folder only after the person clicks Create folder.
 - `responder()` in `src/perguntas.ts`: re-reads the item from Orca and takes the chat id from there (never from the panel), requires status `needs-you`, validates the text, passes it as one `--text` argument without a shell, and never logs it. The panel shows the exact text before sending and sends only on click.
 
 ## What the plugin executes and reads

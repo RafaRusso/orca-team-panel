@@ -40,6 +40,13 @@ Quando um bot tem um item em **Precisa de você**, o cartão dele mostra a marca
 
 Se o bot não tem chat aberto neste computador, se a pergunta não está mais pendente ou se o Orca recusa a mensagem, o painel avisa e nada é enviado. Sem bots, ou sem perguntas pendentes, o painel fica exatamente como antes.
 
+### Aviso de trabalho sem registro e a skill opcional
+Em **Configurar → Status**, marque *Avisar quem trabalha sem registro*. Se ainda não existe pasta de equipe, o painel diz primeiro o que vai fazer ("Vou criar esta pasta: …") e só depois do clique em **Criar pasta** cria, para cada lado, `equipe.md` (um modelo), `personas/`, `memoria/` e `diario/`. Escreve só dentro dessa pasta e nunca sobrescreve um arquivo.
+
+Em seguida pergunta se você quer instalar a **skill de registro de trabalho**: um arquivo de texto que ensina o bot a escrever um registro Markdown por pedido em `diario/` (o formato que este painel lê). Ela é gravada em `<pasta da equipe>/skills/memoria-viva/SKILL.md` (o caminho aparece antes; um arquivo que já exista nunca é alterado). Para usar, acrescente uma linha às instruções do seu bot no Orca, "Siga `<esse caminho>` em todo pedido"; o Team Panel nunca altera seus bots. Se disser **Agora não**, nada é gravado e o aviso continua funcionando para os registros que já existem.
+
+Sem pasta de equipe, os botões **Novo especialista** e **Novo grupo** continuam visíveis, só desativados, com uma dica e o atalho para **Configurar**.
+
 ### 2. Pasta de equipe opcional (especialistas e histórico)
 Clique em **Configurar** e escolha **Com uma pasta de equipe** se quiser:
 - organizar bots e especialistas em lados livres (até 8);

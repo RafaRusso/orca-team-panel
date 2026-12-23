@@ -57,7 +57,7 @@ export function assistente(api, aoFechar, aoMudarIdioma) {
       preset,
       lados: ladosBase.map((l) => ({ id: l.id, nome: l.nome, emoji: l.emoji, mexeuNoId: true })),
       bots: [], botsLado: { ...c.bots }, botsErro: '',
-      recursos: { ...c.recursos }, validacao: null, teste: '', criados: '', idx: 0,
+      alarme: null, recursos: { ...c.recursos }, validacao: null, teste: '', criados: '', idx: 0,
       configAtual: c, layout: null
     }
   }
@@ -125,7 +125,7 @@ export function assistente(api, aoFechar, aoMudarIdioma) {
     status: () => `<h3>${t(A.statusTitulo)}</h3>
       <button type="button" data-acao="testar">${t(A.statusTestar)}</button> <span class="detalhe" role="status">${t(st.teste)}</span>
       <label class="linha-check"><input type="checkbox" data-recurso="notificacoes" ${st.recursos.notificacoes ? 'checked' : ''}> ${t(A.statusNotif)}</label>
-      <label class="linha-check"><input type="checkbox" data-recurso="alarme" ${st.recursos.alarme && st.modo === 'pasta' ? 'checked' : ''} ${st.modo === 'pasta' ? '' : 'disabled'}> ${t(A.statusAlarme)}</label>`,
+      <label class="linha-check"><input type="checkbox" data-recurso="alarme" ${(st.recursos.alarme && st.modo === 'pasta') || st.alarme?.fase === 'confirma' ? 'checked' : ''}> ${t(A.statusAlarme)}</label>${alarmeHtml()}`,
     fim: () => `<h3>${t(A.fimTitulo)}</h3><h4>${t(A.fimResumo)}</h4>
       <ul><li>${t(A.fimIdioma)}: ${t(nomeIdioma(st.idioma))}</li>
       <li>${t(A.fimPasta)}: ${st.modo === 'pasta' ? `<code>${t(st.baseDir)}</code>` : t(A.fimSemPasta)}</li>
@@ -134,6 +134,56 @@ export function assistente(api, aoFechar, aoMudarIdioma) {
   }
   const textoValidacao = () => !st.validacao ? '' : st.validacao.estado === 'invalida' ? st.validacao.motivo
     : st.validacao.temEquipe ? A.pastaEquipe(st.validacao.ladosEncontrados ?? []) : st.validacao.estado === 'nova' ? A.pastaNova : A.pastaExistente
+
+  /** Where the optional skill is saved, as shown to the person (forward slashes on every OS). */
+  const caminhoSkill = () => `${st.baseDir.trim().replace(/[\\/]+$/, '')}/skills/memoria-viva/SKILL.md`.replace(/\\/g, '/')
+  /** Inline block under the "work without a log" checkbox: confirm folder creation, then offer the optional skill. */
+  function alarmeHtml() {
+    const a = st.alarme
+    if (!a) return ''
+    const erroHtml = a.erro ? `<p class="aviso" role="alert">${t(a.erro)}</p>` : ''
+    if (a.fase === 'erro') return `<p class="aviso" role="alert">${t(a.msg)}</p>`
+    if (a.fase === 'confirma') return `<div class="aviso" role="group" data-alarme="confirma"><p><b>${t(A.alarmeCria(a.caminho, a.existe))}</b></p><p class="detalhe">${t(A.alarmeCriaLista)}</p>${erroHtml}<button type="button" data-acao="alarmeCriar">${t(A.alarmeCriar)}</button> <button type="button" data-acao="alarmeCancelar">${t(A.alarmeCancelar)}</button></div>`
+    if (a.fase === 'skill') return `<div class="aviso" role="group" data-alarme="skill">${a.msg ? `<p role="status">${t(a.msg)}</p>` : ''}<h4>${t(A.skillTitulo)}</h4><p>${t(A.skillExplica)}</p><p class="detalhe"><code>${t(caminhoSkill())}</code></p><p class="detalhe">${t(A.skillOnde(caminhoSkill()))}</p><p class="detalhe">${t(A.skillComoUsa(caminhoSkill()))}</p>${erroHtml}<button type="button" data-acao="skillInstalar">${t(A.skillInstalar)}</button> <button type="button" data-acao="skillNao">${t(A.skillAgoraNao)}</button></div>`
+    return `<p role="status" data-alarme="pronto">${t(a.msg)}</p>`
+  }
+  /** Switching to team-folder mode adds steps, so the current step is found by name to stay on "status". */
+  const ficaNoStatus = () => { st.idx = Math.max(0, ordem().indexOf('status')) }
+  /** Checking the alert: validate the folder (suggested or chosen) and, if it needs creating, ask first. Nothing is written here. */
+  async function iniciaAlarme() {
+    const caminho = ((st.modo === 'pasta' && st.baseDir.trim()) || st.sugestao).trim()
+    trava(true); diz('')
+    try {
+      const r = await api.plugin.request('equipe.pasta.validar', { caminho })
+      if (!r.ok) { st.recursos.alarme = false; st.alarme = { fase: 'erro', msg: r.motivo || A.erroSalvar } }
+      else if (r.estado === 'nova' || !r.temEquipe) { st.recursos.alarme = false; st.alarme = { fase: 'confirma', caminho, existe: r.estado === 'existente' } }
+      else { st.modo = 'pasta'; st.baseDir = caminho; st.layout = r.layout ?? null; st.recursos.alarme = true; ficaNoStatus(); st.alarme = { fase: 'skill', msg: '' } }
+    } catch { st.recursos.alarme = false; st.alarme = { fase: 'erro', msg: A.erroSalvar } } finally { trava(false); desenha() }
+  }
+  /** After the explicit "Create folder" click: saves the setup and creates the minimal structure (never overwrites). */
+  async function criaPastaAlarme() {
+    const a = st.alarme, antes = { modo: st.modo, baseDir: st.baseDir, alarme: st.recursos.alarme, layout: st.layout }
+    trava(true); diz('')
+    try {
+      const v = await api.plugin.request('equipe.pasta.validar', { caminho: a.caminho })
+      if (!v.ok) throw new Error(v.motivo || A.erroSalvar)
+      st.modo = 'pasta'; st.baseDir = a.caminho; st.layout = v.layout ?? null; st.recursos.alarme = true; ficaNoStatus()
+      await grava(st.idx, false)
+      const prep = await api.plugin.request('equipe.pasta.preparar')
+      if (!prep.ok) throw new Error(prep.erro || A.erroSalvar)
+      st.alarme = { fase: 'skill', msg: A.alarmeCriada(prep.criados?.length ?? 0) }
+    } catch (e) {
+      Object.assign(st, { modo: antes.modo, baseDir: antes.baseDir, layout: antes.layout }); st.recursos.alarme = antes.alarme; ficaNoStatus()
+      st.alarme = { ...a, erro: `${A.erroSalvar} ${e instanceof Error ? e.message : ''}`.trim() }
+    } finally { trava(false); desenha() }
+  }
+  async function instalaSkill() {
+    trava(true); diz('')
+    try {
+      const r = await api.plugin.request('equipe.skill.instalar', { caminho: st.baseDir })
+      st.alarme = r.ok ? { fase: 'pronto', msg: r.jaExistia ? A.skillJaExistia(r.caminho) : A.skillGravada(r.caminho) } : { ...st.alarme, erro: r.erro || A.erroSalvar }
+    } catch (e) { st.alarme = { ...st.alarme, erro: `${A.erroSalvar} ${e instanceof Error ? e.message : ''}`.trim() } } finally { trava(false); desenha() }
+  }
 
   function desenha() {
     const lista = ordem(), n = st.idx + 1
@@ -189,11 +239,12 @@ export function assistente(api, aoFechar, aoMudarIdioma) {
       st.preset = 'custom'
     }
   })
-  corpo.addEventListener('change', (e) => {
+  corpo.addEventListener('change', async (e) => {
     const c = e.target
     if (c.dataset.campo === 'idioma') { st.idioma = c.value; aplicaPreviewIdioma(st.idioma) }
     else if (c.name === 'modo') { st.modo = c.value; if (st.modo === 'pasta' && !st.baseDir) st.baseDir = st.sugestao; desenha() }
     else if (c.dataset.bot) { if (c.value) st.botsLado[c.dataset.bot] = c.value; else delete st.botsLado[c.dataset.bot] }
+    else if (c.dataset.recurso === 'alarme') { if (c.checked) await iniciaAlarme(); else { st.recursos.alarme = false; st.alarme = null; desenha() } }
     else if (c.dataset.recurso) st.recursos[c.dataset.recurso] = c.checked
   })
   let esperaConferir = 0
@@ -220,6 +271,10 @@ export function assistente(api, aoFechar, aoMudarIdioma) {
     else if (d.acao === 'botsLer') await leBots()
     else if (d.acao === 'testar') await testa()
     else if (d.acao === 'criarEsp') await criaEsp()
+    else if (d.acao === 'alarmeCriar') await criaPastaAlarme()
+    else if (d.acao === 'alarmeCancelar') { st.alarme = null; st.recursos.alarme = false; desenha() }
+    else if (d.acao === 'skillInstalar') await instalaSkill()
+    else if (d.acao === 'skillNao') { st.alarme = { fase: 'pronto', msg: A.skillSem }; desenha() }
     else if (d.exemplo !== undefined) { const [n, f] = A.espExemplos[Number(d.exemplo)]; corpo.querySelector('[data-esp=nome]').value = n; corpo.querySelector('[data-esp=funcao]').value = f }
   })
 

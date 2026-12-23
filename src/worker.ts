@@ -14,6 +14,7 @@ import { editar, renomearGrupo } from './editar'
 import { definirIdeLocale, normalizaTagLocale, t } from './i18n'
 import { fotoInfo, fotoPedaco } from './imagens'
 import { lePerguntas, responder } from './perguntas'
+import { instalarSkill } from './skill'
 import { TEMPOS } from './padroes'
 import type { BotInfo, Locale, PerguntaBot, Quadro } from './protocol'
 import { T } from './textos'
@@ -160,6 +161,7 @@ export function iniciar(orca: OrcaWorkerApi, baseFixa?: string, dep: Partial<Dep
     limpaCache(); botsAte = 0
     return { ok: true, estado: await estadoGeral(true) }
   })
+  trata('equipe.skill.instalar', (x?: { caminho?: unknown }) => instalarSkill(x?.caminho, localeAtual()))
   trata('equipe.pasta.validar', ({ caminho }) => validarPasta(caminho))
   trata('equipe.pasta.preparar', async () => {
     try { return { ok: true, criados: await prepararBase() } } catch (e) { return { ok: false, erro: e instanceof Error ? e.message : T.configNaoGravou } }

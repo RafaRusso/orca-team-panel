@@ -40,6 +40,13 @@ When a bot has a **Needs you** item, its card shows a **?** badge and a **Bot qu
 
 If the bot has no chat open on this machine, if the question is no longer pending, or if Orca refuses the message, the panel says so and nothing is sent. With no bots, or no pending questions, the panel looks exactly as before.
 
+### Alert for work without a log, and the optional skill
+In **Configure → Status**, tick *Alert when an agent works without an open log*. If no team folder exists yet, the panel first says exactly what it will do ("I will create this folder: …"), and only after you click **Create folder** does it create, for each side, `equipe.md` (a template), `personas/`, `memoria/` and `diario/`. It writes only inside that folder and never overwrites a file.
+
+Then it asks whether to install the **work log skill**: a plain-text file that tells a bot how to write one Markdown log per request in `diario/` (the format this panel reads). It is saved at `<team folder>/skills/memoria-viva/SKILL.md` (the path is shown first; an existing file is never changed). To use it, add one line to your bot's instructions in Orca, "Follow `<that path>` on every request"; Team Panel never edits your bots. Say **Not now** and nothing is written; the alert still works for logs that already exist.
+
+Without a team folder, the **New specialist** and **New group** buttons stay visible but disabled, with a hint and a **Configure** shortcut.
+
 ### 2. Optional team folder (specialists & work logs)
 Click **Configure** and choose **With a team folder** if you want to:
 - organize bots and specialists into custom sides (up to 8);

@@ -117,6 +117,8 @@ const avisoLeitura = () => dados?.aviso ? `<p class="detalhe" role="status">${t(
 function estadoVazio() {
   return `<section class="vazio" role="status"><h2>${t(T.vazioTitulo)}</h2><p>${t(T.vazioTexto)}</p><p class="detalhe">${t(T.vazioDica)}</p><div class="vazio-acoes"><button type="button" class="acao-primaria" data-atualizar>${t(T.atualizar)}</button><button type="button" data-configurar>${t(T.configurar)}</button></div></section>`
 }
+/** Orca-only mode: the create buttons stay visible but disabled, with a short hint and a shortcut to Configure. */
+const botoesSemPasta = () => `<span class="novos-sem-pasta"><button type="button" class="cartao novo" disabled aria-disabled="true" title="${t(T.novoSemPasta)}">${t(T.novoEspecialista)}</button> <button type="button" class="cartao novo" disabled aria-disabled="true" title="${t(T.novoSemPasta)}">${t(T.novoGrupo)}</button><span class="detalhe" role="note">${t(T.novoSemPasta)} <button type="button" data-configurar>${t(T.configurar)}</button></span></span>`
 function equipe() {
   let h = avisoLeitura()
   if (dados.soOrca && !dados.membros.length) return h + estadoVazio()
@@ -127,7 +129,7 @@ function equipe() {
     if (l.id === 'sem' ? lado !== 'tudo' : lado !== 'tudo' && lado !== l.id) continue
     const titulo = lados.length > 1 || l.id === 'sem' ? `<h2>${l.emoji ? t(l.emoji) + ' ' : ''}${t(l.nome)}</h2>` : ''
     h += l.id === 'sem' ? `${titulo}<p class="detalhe">${t(T.semLadoAviso)}</p>` : `${titulo}
-      ${dados.soOrca ? '' : `<button class="cartao novo" data-novo="${t(l.id)}">${t(T.novoEspecialista)}</button> <button class="cartao novo" data-novo-grupo="${t(l.id)}">${t(T.novoGrupo)}</button>`}`
+      ${dados.soOrca ? botoesSemPasta() : `<button class="cartao novo" data-novo="${t(l.id)}">${t(T.novoEspecialista)}</button> <button class="cartao novo" data-novo-grupo="${t(l.id)}">${t(T.novoGrupo)}</button>`}`
     for (const { nome, ms, real } of agrupa(dados.membros.filter(m => m.lado === l.id), dados.grupos?.[l.id] ?? [])) {
       h += `<section class="grupo-caixa" data-grupo-caixa="${t(nome)}"><h3${real ? ` data-grupo="${t(real)}" data-lado-grupo="${t(l.id)}" tabindex="0"` : ''}>${t(nome)}</h3>${ms.length ? '' : `<p class="detalhe grupo-vazio">${t(T.grupoVazio)}</p>`}<div class="grade">${ms.map(cartao).join('')}</div></section>`
     }
