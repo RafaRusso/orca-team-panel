@@ -24,7 +24,7 @@ export type Membro = { vivoSessao?: string; semLinha?: boolean; vivoTitulo?: str
 /** Groups from each side's equipe.md in file order, including empty ones. */
 export type Grupos = Record<string, string[]>
 export type LadoInfo = { id: string; nome: string; emoji: string }
-export type Quadro = { locale?: Locale; imagemPixelAte?: number; lados?: LadoInfo[]; usuario?: string; soOrca?: boolean; aviso?: string; grupos?: Grupos; ok: boolean; erro?: string; pc: string; membros: Membro[]; semRegistro?: SemRegistro[]; conferido?: boolean; incompleto?: boolean }
+export type Quadro = { lendo?: boolean; locale?: Locale; imagemPixelAte?: number; lados?: LadoInfo[]; usuario?: string; soOrca?: boolean; aviso?: string; grupos?: Grupos; ok: boolean; erro?: string; pc: string; membros: Membro[]; semRegistro?: SemRegistro[]; conferido?: boolean; incompleto?: boolean }
 /** Live Orca agent working without an open work log entry. */
 export type SemRegistro = { id: string; nome: string; persona: string | null; bot: boolean; avisa: boolean; agente: string; titulo: string; espaco: string; desde: number }
 export type Fala = { tipo: 'pedido'; de: string; texto: string } | { tipo: 'agente'; texto: string } | { tipo: 'acoes'; n: number }

@@ -14,6 +14,7 @@ import { editar, renomearGrupo } from './editar'
 import { definirIdeLocale, normalizaTagLocale, t } from './i18n'
 import { fotoInfo, fotoPedaco } from './imagens'
 import { lePerguntas, responder } from './perguntas'
+import { encolheQuadro } from './limites'
 import { instalarSkill } from './skill'
 import { TEMPOS } from './padroes'
 import type { BotInfo, Locale, PerguntaBot, Quadro } from './protocol'
@@ -25,10 +26,10 @@ let para = () => {}
 
 export default function activate(orca: OrcaWorkerApi): void { iniciar(orca) }
 /** Testable dependency overrides (production uses real Orca CLI commands). */
-export type Deps = { orcaJson: typeof orcaJson; listaAgentes: typeof listaAgentes; orcaEnvia: typeof orcaEnvia; vigia: boolean; casa: string }
+export type Deps = { orcaJson: typeof orcaJson; listaAgentes: typeof listaAgentes; orcaEnvia: typeof orcaEnvia; quadro: typeof quadro; vigia: boolean; casa: string }
 
 export function iniciar(orca: OrcaWorkerApi, baseFixa?: string, dep: Partial<Deps> = {}): void {
-  const lerOrca = dep.orcaJson ?? orcaJson, lerListaAgentes = dep.listaAgentes ?? listaAgentes, enviaOrca = dep.orcaEnvia ?? orcaEnvia
+  const lerQuadroBase = dep.quadro ?? quadro, lerOrca = dep.orcaJson ?? orcaJson, lerListaAgentes = dep.listaAgentes ?? listaAgentes, enviaOrca = dep.orcaEnvia ?? orcaEnvia
   const dinamico = baseFixa === undefined
   let base = baseFixa ?? '', configExiste = false, erroConfig = ''
 
@@ -104,7 +105,7 @@ export function iniciar(orca: OrcaWorkerApi, baseFixa?: string, dep: Partial<Dep
   }
 
   const montar = async (): Promise<Quadro> => {
-    const q = await quadro(base, dep.casa)
+    const q = await lerQuadroBase(base, dep.casa)
     if (q.ok && agentes) {
       const info = new Map<string, { titulo: string; agente: string; sessao: string }>(), vivos = aoVivo(agentes, q, info)
       for (const m of q.membros) {
@@ -116,8 +117,32 @@ export function iniciar(orca: OrcaWorkerApi, baseFixa?: string, dep: Partial<Dep
     return { ...q, conferido: (agentes !== null || proxima === 0) && !q.incompleto, semRegistro: alarme && q.ok && !q.incompleto && agentes ? confere(agentes, q) : [] }
   }
 
-  const completo = async (): Promise<Quadro> => { await pronto; void lerAgentes(); await bots(); return montar() }
-  const forcado = async (): Promise<Quadro> => { await pronto; limpaCache(); await Promise.all([bots(true), lerAgentes(true)]); return montar() }
+  // The team folder can be slow (cloud drives). One read runs at a time; if it takes longer than TEMPOS.quadroPrazo
+  // or fails, the panel gets the last good board with a short warning instead of an empty screen.
+  let emVoo: Promise<Quadro> | null = null, ultimoBom: Quadro | null = null
+  const lerQuadro = (): Promise<Quadro> => emVoo ??= montar().then(encolheQuadro).then((q) => { if (q.ok) ultimoBom = q; return q }).finally(() => { emVoo = null })
+  const antigo = (): Quadro => ({ ...ultimoBom!, aviso: t(localeAtual()).quadroAntigo, conferido: false })
+  const comPrazo = async (): Promise<Quadro> => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const prazo = new Promise<'prazo'>((ok) => { timer = setTimeout(() => ok('prazo'), TEMPOS.quadroPrazo) })
+    const cat = t(localeAtual())
+    try {
+      const r = await Promise.race([lerQuadro(), prazo])
+      if (r === 'prazo') {
+        lerQuadro().catch(() => {})
+        orca.log('quadro: leitura lenta, usando a ultima')
+        return ultimoBom ? antigo() : { ok: false, lendo: true, pc: '', membros: [] }
+      }
+      if (r.ok || !ultimoBom) return r
+      orca.log('quadro: leitura sem sucesso, usando a ultima')
+      return antigo()
+    } catch (e) {
+      orca.log(`quadro: falhou (${String((e as { code?: unknown })?.code ?? 'erro').slice(0, 40)})`)
+      return ultimoBom ? antigo() : { ok: false, erro: cat.quadroErro, pc: '', membros: [] }
+    } finally { clearTimeout(timer) }
+  }
+  const completo = async (): Promise<Quadro> => { await pronto; void lerAgentes(); await bots(); return comPrazo() }
+  const forcado = async (): Promise<Quadro> => { await pronto; limpaCache(); await Promise.all([bots(true), lerAgentes(true)]); return comPrazo() }
   trata('equipe.quadro', completo)
   trata('equipe.atualizar', forcado)
   trata('equipe.conversa', async (alvo) => { await bots(); return conversa(alvo, await quadro(base, dep.casa)) })

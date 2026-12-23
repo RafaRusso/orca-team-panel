@@ -97,6 +97,7 @@ export const DIC = {
     acoesN: (n) => n === 1 ? '1 action' : `${n} actions`,
     naoLiConversa: 'Could not read the conversation. Will retry.',
     // Direct replies to bot questions
+    mostrandoUltima: 'Showing the last reading.',
     novoSemPasta: 'Set up a team folder to create specialists and groups.',
     perguntasBot: (n) => `Bot questions (${n})`,
     marcaPergunta: 'Pending question',
@@ -353,6 +354,7 @@ export const DIC = {
     acoesN: (n) => n === 1 ? '1 ação' : `${n} ações`,
     naoLiConversa: 'Não consegui ler a conversa. Vou tentar de novo.',
     // Respostas diretas às perguntas dos bots
+    mostrandoUltima: 'Mostrando a última leitura.',
     novoSemPasta: 'Configure uma pasta de equipe para criar especialistas e grupos.',
     perguntasBot: (n) => `Perguntas dos bots (${n})`,
     marcaPergunta: 'Pergunta pendente',

@@ -232,9 +232,10 @@ function desenha() {
     const m = tela.m
     h = `<button type="button" class="volta" data-volta="equipe">${t(T.voltarEquipe)}</button> <button type="button" class="volta" data-editar="${t(m.id)}" data-lado-de="${t(m.lado)}">${t(T.editarBotao)}</button><div class="topo">${retrato(m)}<div><h2>${t(m.nome)}</h2><span class="detalhe">${t(papel(m))} · ${t(nomeLado(m.lado))} · ${t(T.trabalhosTotal(m.total))}</span></div></div>`
     h += tela.trabalhos.map((x) => `<button type="button" class="linha" data-arquivo="${t(x.arquivo)}"><b>${t(x.titulo)}</b><span class="detalhe">${t(x.projeto)} · ${t(agenteDe(tela.m, x))} · ${t(hora(x.inicio))} · ${t(T.ativadoPor(quemAtivou(x)))} · ${t(x.parado ? T.semNoticia : traduzSituacao(x.situacao))}${noPc(x)}</span></button>`).join('') || `<p class="detalhe">${t(T.semTrabalhos)}</p>`
-  } else if (falha || (dados && !dados.ok)) h = `<p class="aviso" role="alert">${t(falha || dados.erro)}</p>`
-  else if (!dados) h = `<p class="detalhe">${t(T.lendo)}</p>`
-  else h = modo === 'fluxo' ? fluxo() : equipe()
+  } else if (dados?.lendo) h = `<p class="detalhe" role="status">${t(T.lendo)}</p>`
+  else if (dados && !dados.ok) h = `<p class="aviso" role="alert">${t(falha || dados.erro)}</p>`
+  else if (!dados) h = falha ? `<p class="aviso" role="alert">${t(falha)}</p>` : `<p class="detalhe">${t(T.lendo)}</p>`
+  else h = (falha ? `<p class="aviso" role="alert">${t(falha)} ${t(T.mostrandoUltima)}</p>` : '') + (modo === 'fluxo' ? fluxo() : equipe())
   const vis = dados?.ok ? dados.membros.filter((m) => lado === 'tudo' || m.lado === lado) : []
   const n = vis.filter((m) => situacao(m) === 'trabalhando').length
   const w = vis.filter((m) => situacao(m) === 'espera').length
@@ -325,7 +326,7 @@ async function atualiza(forcar = false, relida = false) {
   const vez = ++sequencia
   lendo = true
   try {
-    const quadro = await api.plugin.request(relida ? 'equipe.atualizar' : 'equipe.quadro')
+    const quadro = await api.plugin.request(relida ? 'equipe.atualizar' : 'equipe.quadro', {}, { timeoutMs: PADROES.quadroTimeoutMs })
     if (vez !== sequencia) return
     if (quadro.locale && quadro.locale !== getLocale()) aplicaIdioma(quadro.locale)
     dados = quadro
@@ -373,7 +374,7 @@ async function leConversa() {
   const de = tela
   if (de.r && !de.r.trabalhando && !de.r.motivo && Date.now() - de.lida < PADROES.conversaParadaMs) return
   de.lida = Date.now()
-  try { de.r = await api.plugin.request('equipe.conversa', de.alvo) } catch { de.r ??= { falas: [], motivo: T.naoLiConversa } }
+  try { de.r = await api.plugin.request('equipe.conversa', de.alvo, { timeoutMs: PADROES.quadroTimeoutMs }) } catch { de.r ??= { falas: [], motivo: T.naoLiConversa } }
   if (tela === de) desenha()
 }
 async function abreConversa(d) {

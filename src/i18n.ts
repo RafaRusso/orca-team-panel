@@ -120,6 +120,8 @@ export type Catalogo = {
   respostaSemChat: (nome: string) => string
   respostaFalhou: string
   respostaIncerta: string
+  quadroAntigo: string
+  quadroErro: string
   skillSemPasta: string
   agenteNaoAtivo: string
 
@@ -335,6 +337,8 @@ const EN: Catalogo = {
   respostaSemChat: (nome) => `The chat of ${nome} is not open on this machine, so the reply was not sent.`,
   respostaFalhou: 'Orca did not accept the reply. Nothing was sent. Try again or answer in the chat.',
   skillSemPasta: 'The team folder does not exist yet. Create it first, then install the skill.',
+  quadroAntigo: 'Team folder slow or unavailable: showing the last reading.',
+  quadroErro: 'The panel could not read the team data. Will retry.',
   respostaIncerta: 'Orca took too long to answer. The reply may or may not have arrived: check the chat before sending again.',
   agenteNaoAtivo: 'This agent is no longer active.',
 
@@ -542,6 +546,8 @@ const PT_BR: Catalogo = {
   respostaSemChat: (nome) => `O chat de ${nome} não está aberto neste computador; a resposta não foi enviada.`,
   respostaFalhou: 'O Orca não aceitou a resposta. Nada foi enviado. Tente de novo ou responda no chat.',
   skillSemPasta: 'A pasta da equipe ainda não existe. Crie a pasta primeiro e depois instale a skill.',
+  quadroAntigo: 'Pasta de equipe lenta ou indisponível: mostrando a última leitura.',
+  quadroErro: 'O painel não conseguiu ler os dados da equipe. Vou tentar de novo.',
   respostaIncerta: 'O Orca demorou a responder. A resposta pode ou não ter chegado: confira o chat antes de enviar de novo.',
   agenteNaoAtivo: 'Este agente não está mais ativo.',
 

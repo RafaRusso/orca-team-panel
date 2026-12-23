@@ -87,7 +87,7 @@ test('configuração sobrevive: um worker novo lê o arquivo; pasta que sumiu av
     const sumiu = await w2.request('equipe.estado')
     assert.equal(sumiu.configurado, false); assert.ok(sumiu.aviso?.includes('não responde'), sumiu.aviso)
     const q = await w2.request('equipe.quadro')
-    assert.equal(q.ok, false, 'pasta configurada que sumiu: erro claro, nada é criado no lugar'); assert.ok(!(await existe(base)))
+    assert.deepEqual([q.ok, q.aviso?.includes('última leitura')], [true, true], 'pasta configurada que sumiu depois de uma leitura boa: mostra a última leitura com aviso'); assert.ok(!(await existe(base)), 'nada é criado no lugar')
     await w2.deactivate()
   } finally { await rm(raiz, { recursive: true, force: true }) }
 })
