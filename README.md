@@ -66,7 +66,7 @@ Specialists are 100% opt-in and are only created when you explicitly create one.
 ## What the plugin accesses
 
 - **Orca CLI (read):** `bot list --json`, `bot item list --bot <name> --status needs-you --json` (pending bot questions), `agent list --json`, and `agent read` (for viewing conversations inside the panel).
-- **Orca CLI (write, only when you click Send reply):** `agent send --id orca_session_id:<bot chat> --text <your reply> --json`. This is the only command that changes anything in Orca. The target chat is re-read from Orca at send time, the reply is passed as a single argument (never through a shell), and the reply text is never written to logs.
+- **Orca CLI (write, only when you click Send reply):** `agent send --id orca_session_id:<bot chat> --text=<your reply> --json`. This is the only command that changes anything in Orca. The target chat is re-read from Orca at send time, the reply is passed as a single argument (never through a shell), and the reply text is never written to logs.
 - **Orca bot metadata (read-only):** `~/.orca/bots/<bot>` (`bot.json`, `avatar.png`/`.jpg`, `SOUL.md`, `AGENTS.md`) and Orca's own installed mascot assets when present.
 - **Configuration folder & chosen team folder:** the only places where the plugin writes. Refuses symlinks, path traversal (`..`), system folders, and your bare home directory.
 - **Desktop notifications:** optional (toggle in **Configure**).

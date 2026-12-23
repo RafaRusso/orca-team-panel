@@ -66,7 +66,7 @@ Especialistas são 100% opcionais e só são criados quando você escolhe criar 
 ## O que o plugin acessa
 
 - **CLI do Orca (leitura):** `bot list --json`, `bot item list --bot <nome> --status needs-you --json` (perguntas pendentes dos bots), `agent list --json` e `agent read` (para ler a conversa dentro do painel).
-- **CLI do Orca (escrita, só quando você clica em Enviar resposta):** `agent send --id orca_session_id:<chat do bot> --text <sua resposta> --json`. É o único comando que altera algo no Orca. O chat de destino é lido de novo no Orca na hora do envio, a resposta vai como um único argumento (nunca por um shell) e o texto da resposta nunca é gravado em logs.
+- **CLI do Orca (escrita, só quando você clica em Enviar resposta):** `agent send --id orca_session_id:<chat do bot> --text=<sua resposta> --json`. É o único comando que altera algo no Orca. O chat de destino é lido de novo no Orca na hora do envio, a resposta vai como um único argumento (nunca por um shell) e o texto da resposta nunca é gravado em logs.
 - **Metadados dos bots do Orca (só leitura):** `~/.orca/bots/<bot>` (`bot.json`, `avatar.png`/`.jpg`, `SOUL.md`, `AGENTS.md`) e os mascotes da própria instalação do Orca quando presentes.
 - **Pasta de configuração e pasta da equipe escolhida:** únicos locais onde o plugin grava. Recusa links simbólicos, `..`, pastas do sistema e a pasta pessoal inteira.
 - **Avisos no desktop:** opcionais (liga/desliga em Configurar).

@@ -28,6 +28,7 @@ Guide for contributors and AI agents working on this Orca plugin. Read before ed
 | Pure Markdown parser/editor for `equipe.md` | `src/equipemd.ts` |
 | Panel display overrides (`painel.json`) | `src/painel.ts` |
 | Conversation reader (`orca agent read`) & workspace focus | `src/conversa.ts`, `src/abrir.ts` |
+| Board size cap and last-good-board fallback | `src/limites.ts` (`encolheQuadro`), `comPrazo` in `src/worker.ts`, `TEMPOS.quadroPrazo` |
 | Optional work log skill (`<team folder>/skills/memoria-viva/SKILL.md`) | `src/skill.ts` (`instalarSkill`, `modeloSkill`), `equipe.skill.instalar` |
 | Pending bot questions (`orca bot item list`) & direct reply (`orca agent send`) | `src/perguntas.ts`, `orcaEnvia` in `src/agentes.ts`, `panel/resposta.js` |
 | Worker ↔ Panel protocol types | `src/protocol.ts` |
@@ -67,13 +68,14 @@ Tests run in temporary directories using `TEAM_PANEL_CONFIG_DIR` / `EQUIPE_CONFI
 - `.equipe-criar.lock` (`comTrava` in `src/editar.ts`, `criar` in `src/criar.ts`): prevents concurrent mutations.
 - `lerPainelSeguro()` in `src/painel.ts`: failed reads never silently become empty state.
 - `capabilities` in `orca-plugin.json`: keep minimal, never add network access.
+- Board to the panel (`montar` in `src/worker.ts`): always passes through `encolheQuadro` (under ~45 KB; the bridge limit is ~60 KB). Never let a list grow with the number of logs without a cap.
 - `instalarSkill()` in `src/skill.ts`: validates the folder with `caminhoBaseValido`, requires it to exist and not be a symlink, writes through `seguro()` with `wx` (never overwrites). The Configure flow creates the team folder only after the person clicks Create folder.
 - `responder()` in `src/perguntas.ts`: re-reads the item from Orca and takes the chat id from there (never from the panel), requires status `needs-you`, validates the text, passes it as one `--text` argument without a shell, and never logs it. The panel shows the exact text before sending and sends only on click.
 
 ## What the plugin executes and reads
 
 - **Orca CLI (read):** `bot list --json`, `bot item list --bot <name> --status needs-you --json`, `agent list --json`, `agent read`.
-- **Orca CLI (write, one command):** `agent send --id orca_session_id:<chat> --text <reply> --json` (`orcaEnvia` in `src/agentes.ts`), only on the panel's explicit `equipe.responder` request after the person clicks Send.
+- **Orca CLI (write, one command):** `agent send --id orca_session_id:<chat> --text=<reply> --json` (`orcaEnvia` in `src/agentes.ts`), only on the panel's explicit `equipe.responder` request after the person clicks Send.
 - **Binary resolution** for both, in order (`src/agentes.ts`): `ORCA_CLI_COMMAND` env var, then OS-specific paths (`orca.exe` on Windows, `Orca.app/.../orca` on macOS, `orca-ide` on Linux — never falling back to bare `orca` on Linux to avoid GNOME Orca screen reader).
 - **Orca bot directory (`~/.orca/bots/<bot>`):** read-only (`bot.json`, `avatar.png`/`.jpg`, `SOUL.md`, `AGENTS.md`).
 - **Orca mascot assets:** read-only from the local Orca installation when present; falls back silently to emoji/initial if absent.
