@@ -101,6 +101,10 @@ export function textoDaRegra(id: RegraId, e: SetupEntrada, grupo?: GrupoSetup): 
   const editado = e.regras.find((r) => r.id === id)?.texto
   if (editado === undefined || editado === '') return textoPadraoDaRegra(id, e, grupo)
   if (typeof editado !== 'string' || editado.length > MAX_TEXTO_REGRA || /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(editado) || editado.includes('<!-- team-panel')) return null
+  const linhas = editado.replace(/\r\n?/g, '\n').trim().split('\n')
+  // Structure stays ours: one "## " title at most, on the first line; no other heading, no HTML or comment markers.
+  if (linhas.some((l, i) => /^\s{0,3}#/.test(l) && !(i === 0 && /^## \S/.test(l)))) return null
+  if (/<\s*[a-zA-Z/!?]|-->|<!--/.test(editado)) return null
   return ocultar(editado.replace(/\r\n?/g, '\n').trim())
 }
 
