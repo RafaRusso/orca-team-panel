@@ -59,6 +59,7 @@ export type PerguntaBot = { botId: string; botNome: string; item: string; numero
 
 declare module 'orca' {
   interface PluginRequests {
+    'equipe.bot.lado': { input: { id: string; lado: string }; output: { ok: boolean; erro?: string } }
     'equipe.skill.instalar': { input: { caminho: string }; output: { ok: boolean; erro?: string; caminho?: string; jaExistia?: boolean } }
     'equipe.perguntas': { input: { forcar?: boolean } | undefined; output: { ok: boolean; erro?: string; perguntas: PerguntaBot[] } }
     'equipe.responder': { input: { botId: string; item: string; texto: string }; output: { ok: boolean; erro?: string; sumiu?: boolean } }

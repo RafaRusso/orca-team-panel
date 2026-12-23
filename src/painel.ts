@@ -99,6 +99,16 @@ export async function gravarAjuste(base: string, chave: string, mudanca: { nome?
   await escreve(base, atual)
 }
 
+/** Moves a card's overrides (name, emoji, role, group) to another key, e.g. when a bot changes side. Does nothing without overrides. */
+export async function moverAjuste(base: string, de: string, para: string): Promise<boolean> {
+  if (de === para) return false
+  const atual = await leParaGravar(base)
+  if (!atual[de]) return false
+  atual[para] = { ...atual[de], ...atual[para] }; delete atual[de]
+  await escreve(base, atual)
+  return true
+}
+
 /** Updates panel-only group assignments when a group is renamed in equipe.md. */
 export async function renomearGrupoNosAjustes(base: string, lado: string, de: string, para: string): Promise<number> {
   const atual = await leParaGravar(base)

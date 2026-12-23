@@ -74,6 +74,7 @@ export function ladoPorPistas(texto: string): string | null {
  */
 export async function ladoDoBot(base: string, id: string, descricao = '', casa = join(homedir(), '.orca', 'bots')): Promise<Lado> {
   const { lados, bots } = configAtual()
+  if (bots[id] === SEM_LADO) return SEM_LADO // the person explicitly chose "No side"
   if (bots[id] && lados.some((l) => l.id === bots[id])) return bots[id]
   if (base) for (const l of lados) {
     try { if ((await stat(join(base, l.id, 'diario', id))).isDirectory()) return l.id } catch { /* try next side */ }
