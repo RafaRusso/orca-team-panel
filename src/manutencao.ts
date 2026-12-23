@@ -94,7 +94,7 @@ export async function planoManutencao(lerOrca: (a: string[]) => Promise<any>, di
   }
   // 2) Agents' global skills.
   for (const g of await planoGlobais(e, await destinosDeSkills())) {
-    itens.push({ tipo: 'skill-global', alvo: g.alvo, estado: g.estado === 'pular' ? 'pular' : g.estado, ...(g.estado === 'pular' ? { motivo: g.motivo === 'link' ? cat.setupMotivo.link : cat.skillOutraOrigem } : {}), ...(g.estado === 'novo' || g.estado === 'atualizar' ? { escrever: { caminho: g.caminho, texto: g.conteudo } } : {}) })
+    itens.push({ tipo: 'skill-global', alvo: g.alvo, estado: g.estado === 'pular' ? 'pular' : g.estado, ...(g.estado === 'pular' ? { motivo: g.motivo === 'link' ? cat.setupMotivo.link : cat.skillOutraOrigem } : g.estado === 'editada' ? { motivo: cat.skillGlobalEditada } : {}), ...(g.estado === 'editada' || g.estado === 'novo' || g.estado === 'atualizar' ? { escrever: { caminho: g.caminho, texto: g.conteudo } } : {}) })
   }
   // 3) SOUL block of each bot of the team that already has one.
   let orca: BotOrca[] = []
@@ -144,13 +144,13 @@ export async function aplicarManutencao(lerOrca: (a: string[]) => Promise<any>, 
   }
   // Global skills: back up the ones we update, then install.
   const globais = await planoGlobais(p.entrada, await destinosDeSkills())
-  for (const g of globais.filter((x) => x.estado === 'atualizar' || x.estado === 'novo')) {
+  for (const g of globais.filter((x) => x.estado === 'atualizar' || x.estado === 'novo' || x.estado === 'editada')) {
     const antes = await readFile(g.caminho).catch(() => null)
     let backup: string | null = null
     if (antes) { await mkdir(pastaBackup, { recursive: true }); backup = join(pastaBackup, `${diario.itens.length}.md`); await writeFile(backup, antes, { flag: 'wx', mode: 0o600 }) }
     diario.itens.push({ caminho: g.caminho, backup, hashDepois: sha(g.conteudo), criouPasta: !antes })
   }
-  for (const r of await instalarSkillsGlobais(globais, dir)) resultado.push({ alvo: r.alvo, estado: r.estado === 'pular' ? 'mantido' : r.estado === 'igual' ? 'igual' : 'criado', ...(r.estado === 'pular' ? { motivo: cat.skillOutraOrigem } : {}) })
+  for (const r of await instalarSkillsGlobais(globais, dir)) resultado.push({ alvo: r.alvo, estado: r.estado === 'pular' ? 'mantido' : r.estado === 'igual' ? 'igual' : 'criado', ...(r.estado === 'pular' ? { motivo: r.motivo === 'link' ? cat.setupMotivo.link : cat.skillOutraOrigem } : r.estado === 'editada' ? { motivo: cat.skillGlobalEditada } : {}) })
   // SOUL blocks, only for the bots the person allowed.
   for (const i of p.itens.filter((x) => x.tipo === 'soul')) {
     if (i.estado !== 'atualizar' || !i.botOrca || !i.bloco || !i.hash) { resultado.push({ alvo: i.alvo, estado: i.estado === 'igual' ? 'igual' : 'bloqueado', ...(i.motivo ? { motivo: i.motivo } : {}) }); continue }

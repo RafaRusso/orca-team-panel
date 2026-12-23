@@ -11,7 +11,7 @@ import { definirIdeLocale } from './i18n'
 import { textoDaSkill } from './modelos-setup'
 import type { SetupEntrada } from './protocol'
 import { planoGlobais } from './setup'
-import { casaDoUsuario, desfazerSkillsGlobais, destinosDeSkills, instalarSkillsGlobais, MARCA_SKILL, planoSkillsGlobais, textoGlobal } from './skillsglobais'
+import { caminhoPermitido, casaDoUsuario, desfazerSkillsGlobais, destinosDeSkills, instalarSkillsGlobais, MARCA_SKILL, planoSkillsGlobais, previaRemoverSkills, textoGlobal } from './skillsglobais'
 import { mkTestDir } from './test-tmp'
 
 definirIdeLocale('en'); definirConfig({ idioma: 'en' })
@@ -53,22 +53,22 @@ test('global skills: install, update our own, skip other origin and links, and u
     const destinos = await destinosDeSkills(casa)
     const e = entrada()
     const skills = (['memoria-viva', 'chamar'] as const).map((id) => ({ id, texto: textoGlobal(id, textoDaSkill(id, e), e.base, 'ponteiro', 'en') }))
-    const plano = await planoSkillsGlobais(skills, destinos)
+    const plano = await planoSkillsGlobais(skills, destinos, cfg)
     assert.deepEqual(plano.map((p) => [p.alvo, p.estado]), [['~/.agents/skills/memoria-viva/SKILL.md', 'novo'], ['~/.agents/skills/chamar/SKILL.md', 'novo'], ['~/.claude/skills/memoria-viva/SKILL.md', 'novo'], ['~/.claude/skills/chamar/SKILL.md', 'pular']])
-    const r1 = await instalarSkillsGlobais(plano, cfg)
+    const r1 = await instalarSkillsGlobais(plano, cfg, destinos)
     assert.deepEqual(r1.map((x) => x.estado), ['novo', 'novo', 'novo', 'pular'])
     assert.equal(await readFile(join(casa, '.claude', 'skills', 'chamar', 'SKILL.md'), 'utf8'), '---\nname: chamar\ndescription: mine\n---\nMine.\n', 'other origin untouched')
     assert.ok((await readFile(join(casa, '.agents', 'skills', 'memoria-viva', 'SKILL.md'), 'utf8')).includes(MARCA_SKILL))
     // Second run: ours is equal; a changed text updates ours only.
-    assert.deepEqual((await planoSkillsGlobais(skills, destinos)).map((p) => p.estado), ['igual', 'igual', 'igual', 'pular'])
+    assert.deepEqual((await planoSkillsGlobais(skills, destinos, cfg)).map((p) => p.estado), ['igual', 'igual', 'igual', 'pular'])
     const novo = skills.map((s) => ({ ...s, texto: s.texto.replace('Read', 'Please read') }))
-    const p2 = await planoSkillsGlobais(novo, destinos)
+    const p2 = await planoSkillsGlobais(novo, destinos, cfg)
     assert.deepEqual(p2.map((p) => p.estado), ['atualizar', 'atualizar', 'atualizar', 'pular'])
-    await instalarSkillsGlobais(p2, cfg)
+    await instalarSkillsGlobais(p2, cfg, destinos)
     assert.ok((await readFile(join(casa, '.agents', 'skills', 'chamar', 'SKILL.md'), 'utf8')).includes('Please read'))
     // The owner changes one of ours: undo keeps it; the others are removed (folders we created too).
     await writeFile(join(casa, '.claude', 'skills', 'memoria-viva', 'SKILL.md'), '---\nname: memoria-viva\nteam-panel-managed: true\n---\nedited by me\n')
-    const d = await desfazerSkillsGlobais(cfg)
+    const d = await desfazerSkillsGlobais(cfg, destinos)
     assert.deepEqual(d, { removidos: 2, mantidos: 1 })
     assert.equal(await existe(join(casa, '.agents', 'skills', 'memoria-viva')), false)
     assert.ok(await existe(join(casa, '.claude', 'skills', 'memoria-viva', 'SKILL.md')))
@@ -79,9 +79,9 @@ test('global skills: install, update our own, skip other origin and links, and u
     const tipo = process.platform === 'win32' ? 'junction' : 'dir'
     await rm(join(casa, '.agents', 'skills'), { recursive: true, force: true })
     try { await symlink(fora, join(casa, '.agents', 'skills'), tipo) } catch { return }
-    const p3 = await planoSkillsGlobais(skills, await destinosDeSkills(casa))
+    const p3 = await planoSkillsGlobais(skills, await destinosDeSkills(casa), cfg)
     assert.ok(p3.filter((p) => p.agente === 'agents').every((p) => p.estado === 'pular' && p.motivo === 'link'))
-    await instalarSkillsGlobais(p3, cfg)
+    await instalarSkillsGlobais(p3, cfg, await destinosDeSkills(casa))
     assert.deepEqual(await readdir(fora), [], 'nothing written through a link')
   } finally { await rm(casa, { recursive: true, force: true }) }
 })
@@ -123,4 +123,73 @@ test('worker: preset shows the targets, review lists the files, Apply installs t
     assert.deepEqual(await w.request('equipe.setup.desfazerSkills'), { ok: true, removidos: 2, mantidos: 0 })
     assert.equal(await existe(join(raiz, 'home', '.kiro', 'skills', 'memoria-viva')), false)
   } finally { await w.deactivate(); delete process.env.TEAM_PANEL_HOME; delete process.env.TEAM_PANEL_BOTS_DIR; await rm(raiz, { recursive: true, force: true }) }
+})
+
+test('hardening: interrupted install is undone; edited own skill kept with the new text beside; forged marker and links refused', async () => {
+  const casa = await mkTestDir('equipe-home4-'), cfg = join(casa, 'cfg')
+  try {
+    const e = entrada()
+    const skills = (['memoria-viva', 'chamar'] as const).map((id) => ({ id, texto: textoGlobal(id, textoDaSkill(id, e), e.base, 'ponteiro', 'en') }))
+    // Interrupted: ~/.kiro/skills turns into a file between plan and install.
+    await mkdir(join(casa, '.kiro'))
+    const destinos = await destinosDeSkills(casa)
+    const plano = await planoSkillsGlobais(skills, destinos, cfg)
+    await writeFile(join(casa, '.kiro', 'skills'), 'not a folder')
+    await assert.rejects(() => instalarSkillsGlobais(plano, cfg, destinos))
+    const reg = JSON.parse(await readFile(join(cfg, 'skills-globais.json'), 'utf8'))
+    assert.ok(reg.itens.some((x: any) => x.estado === 'pendente'), 'the interrupted write is in the record')
+    assert.ok(await existe(join(casa, '.agents', 'skills', 'memoria-viva', 'SKILL.md')))
+    const pv = await previaRemoverSkills(cfg, destinos)
+    assert.ok(pv.remover.includes('~/.agents/skills/memoria-viva/SKILL.md'), JSON.stringify(pv))
+    const d = await desfazerSkillsGlobais(cfg, destinos); assert.equal(d.removidos, 2); assert.equal(await existe(join(casa, '.agents', 'skills', 'memoria-viva')), false, 'undo also cleans an interrupted install')
+    await rm(join(casa, '.kiro', 'skills'))
+    // Our own skill edited by the owner: never overwritten; the new text goes next to it.
+    const d2 = await destinosDeSkills(casa)
+    await instalarSkillsGlobais(await planoSkillsGlobais(skills, d2, cfg), cfg, d2)
+    const meu = join(casa, '.agents', 'skills', 'chamar', 'SKILL.md')
+    await writeFile(meu, (await readFile(meu, 'utf8')) + '\nMy note.\n')
+    const novos = skills.map((s) => ({ ...s, texto: s.texto + '\nv2\n' }))
+    const p = await planoSkillsGlobais(novos, d2, cfg)
+    const it = p.find((x) => x.agente === 'agents' && x.skill === 'chamar')!
+    assert.deepEqual([it.estado, it.alvo], ['editada', '~/.agents/skills/chamar/SKILL.team-panel-novo.md'])
+    await instalarSkillsGlobais(p, cfg, d2)
+    assert.ok((await readFile(meu, 'utf8')).includes('My note.'), 'edited file kept')
+    assert.ok((await readFile(join(casa, '.agents', 'skills', 'chamar', 'SKILL.team-panel-novo.md'), 'utf8')).includes('v2'))
+    // A forged marker in a skill Team Panel did not install is not ours.
+    await mkdir(join(casa, '.agents', 'skills2'), { recursive: true })
+    const forjada = join(casa, '.codex', 'skills', 'memoria-viva'); await mkdir(forjada, { recursive: true }); await writeFile(join(forjada, 'SKILL.md'), `---\nname: x\n${MARCA_SKILL}\n---\nforged\n`)
+    const p3 = await planoSkillsGlobais(skills, await destinosDeSkills(casa), cfg)
+    assert.equal(p3.find((x) => x.agente === 'codex' && x.skill === 'memoria-viva')!.estado, 'pular')
+    // An agent folder that is a link is listed and refused.
+    const fora = join(casa, 'fora'); await mkdir(fora)
+    try { await symlink(fora, join(casa, '.claude'), process.platform === 'win32' ? 'junction' : 'dir') } catch { return }
+    const d4 = await destinosDeSkills(casa)
+    assert.ok(d4.find((x) => x.agente === 'claude')?.link, 'link detected')
+    const p4 = await planoSkillsGlobais(skills, d4, cfg)
+    assert.ok(p4.filter((x) => x.agente === 'claude').every((x) => x.estado === 'pular' && x.motivo === 'link'))
+    await instalarSkillsGlobais(p4, cfg, d4)
+    assert.deepEqual(await readdir(fora), [], 'nothing written through the link')
+  } finally { await rm(casa, { recursive: true, force: true }) }
+})
+
+test('hardening: undo never trusts the record for paths, a corrupt record gives a clear message, a full copy always has the marker', async () => {
+  const casa = await mkTestDir('equipe-home5-'), cfg = join(casa, 'cfg')
+  try {
+    const destinos = await destinosDeSkills(casa)
+    const vitima = join(casa, 'important.txt'); await writeFile(vitima, 'keep me')
+    const { createHash } = await import('node:crypto')
+    await mkdir(cfg, { recursive: true })
+    await writeFile(join(cfg, 'skills-globais.json'), JSON.stringify({ v: 1, itens: [{ caminho: vitima, hash: createHash('sha256').update('keep me').digest('hex'), criouPasta: false, estado: 'feito' }] }))
+    const pv = await previaRemoverSkills(cfg, destinos)
+    assert.deepEqual([pv.remover.length, pv.manter.length], [0, 1]); assert.ok(pv.manter[0].endsWith('important.txt'))
+    await desfazerSkillsGlobais(cfg, destinos)
+    assert.equal(await readFile(vitima, 'utf8'), 'keep me', 'a path outside the skill folders is never removed')
+    assert.ok(!caminhoPermitido(join(casa, '.agents', 'skills', 'memoria-viva', '..', '..', 'x', 'SKILL.md'), destinos))
+    assert.ok(caminhoPermitido(join(casa, '.agents', 'skills', 'chamar', 'SKILL.md'), destinos))
+    await writeFile(join(cfg, 'skills-globais.json'), '{ not json')
+    await assert.rejects(() => planoSkillsGlobais([{ id: 'chamar', texto: 'x' }], destinos, cfg), /cannot be read/)
+    await assert.rejects(() => desfazerSkillsGlobais(cfg, destinos), /cannot be read/)
+    const semFm = textoGlobal('chamar', 'Just a body without frontmatter.\n', '/t', 'completa', 'en')
+    assert.ok(semFm.startsWith('---\nname: chamar\n') && semFm.includes(MARCA_SKILL))
+  } finally { await rm(casa, { recursive: true, force: true }) }
 })

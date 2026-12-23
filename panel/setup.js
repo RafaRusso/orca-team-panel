@@ -205,7 +205,7 @@ export function criaSetup(api, { t, T, dados, aoMudar, aoFechar }) {
       const globais = (p.skillsGlobais ?? []).map((g) => `<li><code>${t(g.alvo)}</code> · ${t(s.globaisEstado[g.estado] ?? g.estado)}</li>`).join('')
       return cab(s.revisaoTitulo, s.revisaoAjuda) + (p.problemas.length ? `<div class="aviso">${p.problemas.map((x) => `<p>${t(x)}</p>`).join('')}</div>` : '') +
         `<h3>${t(s.pastasArquivos)}</h3>${ops ? `<ul class="su-lista">${ops}</ul>` : `<p class="detalhe">${t(s.nadaNaPasta)}</p>`}<h3>${t(s.botsOferecidos)}</h3>${ofertas ? `<ul class="su-lista">${ofertas}</ul>` : `<p class="detalhe">${t(s.nenhumBot)}</p>`}` +
-        (globais ? `<h3>${t(s.globaisRevisao)}</h3><p class="detalhe">${t(s.globaisAjuda)}</p><ul class="su-lista">${globais}</ul>` : '') +
+        (st.entrada.base && st.entrada.skills.length ? `<h3>${t(s.globaisRevisao)}</h3><fieldset class="resp-questao"><legend><label class="linha-check"><input type="checkbox" data-su-globais${st.entrada.skillsGlobais?.instalar ? ' checked' : ''}> ${t(s.globaisTitulo)}</label></legend><p class="detalhe">${t(s.globaisAjuda)}</p>${(p.destinosSkills ?? []).length ? `<ul class="su-lista">${p.destinosSkills.map((d) => `<li><code>${t(d)}</code></li>`).join('')}</ul>` : ''}${globais ? `<ul class="su-lista">${globais}</ul>` : `<p class="detalhe">${t(s.globaisNada)}</p>`}</fieldset>` : '') +
         (souls ? `<h3>${t(s.soulTitulo)}</h3><p class="detalhe">${t(s.soulAjuda)}</p>${souls}` : '') +
         botoes(`<button type="button" data-su="revisar"${st.ocupado ? ' disabled' : ''}>${t(s.revisarDeNovo)}</button><button type="button" class="acao-primaria" data-su="aplicar"${st.ocupado ? ' disabled' : ''}>${t(s.aplicar)}</button>`)
     },
@@ -308,7 +308,7 @@ export function criaSetup(api, { t, T, dados, aoMudar, aoFechar }) {
       aoMudar()
     }
     else if (d.suSkill) { e.skills = e.skills.filter((s) => s.id !== d.suSkill); if (alvo.checked) { e.skills.push({ id: d.suSkill, modo: 'atalho' }); if (!e.skillsGlobais) e.skillsGlobais = { instalar: true, modo: 'ponteiro' } } aoMudar() }
-    else if ('suGlobais' in d) { e.skillsGlobais = { modo: e.skillsGlobais?.modo ?? 'ponteiro', instalar: !!alvo.checked }; aoMudar() }
+    else if ('suGlobais' in d) { e.skillsGlobais = { modo: e.skillsGlobais?.modo ?? 'ponteiro', instalar: !!alvo.checked }; if (st.passo === 'revisao') { void revisa(); return } aoMudar() }
     else if ('suGlobaisModo' in d) { e.skillsGlobais = { instalar: true, modo: alvo.value === 'completa' ? 'completa' : 'ponteiro' } }
     else if (d.suModo) { const s = e.skills.find((x) => x.id === d.suModo); if (s) s.modo = alvo.value === 'copia' ? 'copia' : 'atalho' }
     else if (d.suRegra) {

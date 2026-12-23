@@ -68,6 +68,12 @@ test('setup screens end to end: minimal preset, nothing written until Apply, pro
     st().passo = 'skills'
     assert.ok(su.html().includes('data-su-globais checked') && su.html().includes('~/.agents/skills/&lt;skill&gt;/SKILL.md') && su.html().includes('they apply to every chat of that agent'))
     st().passo = 'revisao'
+    // The global install is its own choice in the review: turning it off re-plans without global files.
+    const espera = async () => { for (let i = 0; i < 50 && st().ocupado; i++) await new Promise((r) => setTimeout(r, 20)) }
+    su.muda({ dataset: { suGlobais: '' }, checked: false, closest: () => null }); await new Promise((r) => setTimeout(r, 10)); await espera()
+    assert.ok(su.html().includes('Not installing skills for the agents.') && su.html().includes('~/.agents/skills') && st().plano.skillsGlobais.length === 0)
+    su.muda({ dataset: { suGlobais: '' }, checked: true, closest: () => null }); await new Promise((r) => setTimeout(r, 10)); await espera()
+    assert.ok(st().plano.skillsGlobais.length > 0)
     assert.ok(html.includes('data-su-consent="Rowan"') && !html.includes('data-su-consent="Rowan" checked'), 'consent box unticked by default')
     assert.ok(html.includes('kit-instalado.json') && html.includes('will be offered as a card'))
     await su.clique({ su: 'aplicar' })

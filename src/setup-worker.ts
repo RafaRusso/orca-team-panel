@@ -10,7 +10,7 @@ import { normalizaTagLocale, resolveLocale, t } from './i18n'
 import { mudarLadoDoBot } from './ladobot'
 import type { EstadoBotSetup, ItemResultado, PresetId, RegraId, SetupEntrada } from './protocol'
 import { aplicarEspecialistas, aplicarPasta, configDoSetup, montaPlano, planoGlobais, regrasAplicaveis, validaEntrada } from './setup'
-import { desfazerSkillsGlobais, destinosDeSkills, instalarSkillsGlobais } from './skillsglobais'
+import { desfazerSkillsGlobais, destinosDeSkills, instalarSkillsGlobais, previaRemoverSkills } from './skillsglobais'
 import { aplicarManutencao, desfazerManutencao, estadoManutencao, gravarEntradaSalva, paraPainel, planoManutencao } from './manutencao'
 import { blocoSoul, exigeTexto, REGRAS, textoDaSkill, textoPadraoDaRegra } from './modelos-setup'
 import { copiarSkill } from './skillbot'
@@ -88,7 +88,7 @@ export function criaSetup(d: DepsSetup) {
     // Skills for the agents (global folders), after the team folder exists: the pointers send there.
     try {
       const itens = await instalarSkillsGlobais(await planoGlobais(e, await destinosDeSkills()))
-      for (const i of itens) resultado.push({ alvo: i.alvo, estado: i.estado === 'pular' ? 'mantido' : i.estado === 'igual' ? 'igual' : 'criado', ...(i.estado === 'pular' ? { motivo: i.motivo === 'link' ? cat.setupMotivo.link : cat.skillOutraOrigem } : i.estado === 'atualizar' ? { motivo: cat.skillAtualizada } : {}) })
+      for (const i of itens) resultado.push({ alvo: i.alvo, estado: i.estado === 'pular' ? 'mantido' : i.estado === 'igual' ? 'igual' : 'criado', ...(i.estado === 'pular' ? { motivo: i.motivo === 'link' ? cat.setupMotivo.link : cat.skillOutraOrigem } : i.estado === 'editada' ? { motivo: cat.skillGlobalEditada } : i.estado === 'atualizar' ? { motivo: cat.skillAtualizada } : {}) })
     } catch (err) { d.log('setup: skills globais nao gravadas'); resultado.push({ alvo: 'skills', estado: 'erro', motivo: msg(err, cat.setupNaoGravou) }) }
     return { ok: true, resultado }
   }
@@ -194,6 +194,10 @@ export function criaSetup(d: DepsSetup) {
   async function desfazerSkills() {
     try { return { ok: true, ...(await desfazerSkillsGlobais()) } } catch (err) { return { ok: false, erro: msg(err, t(localeAtual()).setupNaoGravou), removidos: 0, mantidos: 0 } }
   }
+  /** Preview of "Remove the skills Team Panel installed": what goes and what stays. */
+  async function previaRemoverSkills_() {
+    try { return { ok: true, ...(await previaRemoverSkills()) } } catch (err) { return { ok: false, erro: msg(err, t(localeAtual()).setupNaoGravou), remover: [], manter: [] } }
+  }
 
   /** "Update skills and rules" (maintenance, outside the assistant). */
   async function manutencaoEstado() { try { return { ok: true, ...(await estadoManutencao()) } } catch { return { ok: true, disponivel: false, novo: false } } }
@@ -210,5 +214,5 @@ export function criaSetup(d: DepsSetup) {
   }
   async function manutencaoDesfazer() { try { return await desfazerManutencao() } catch (err) { return { ok: false, erro: msg(err, t(localeAtual()).setupNaoGravou), restaurados: 0, mantidos: 0 } } }
 
-  return { preset, plano, aplicar, bots, previa, completar, desfazer, regras, desfazerSkills, manutencaoEstado, manutencaoPlano, manutencaoAplicar, manutencaoDesfazer }
+  return { preset, plano, aplicar, bots, previa, completar, desfazer, regras, desfazerSkills, previaRemoverSkills: previaRemoverSkills_, manutencaoEstado, manutencaoPlano, manutencaoAplicar, manutencaoDesfazer }
 }

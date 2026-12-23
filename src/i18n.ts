@@ -133,6 +133,8 @@ export type Catalogo = {
   setupBotForaDoPlano: string
   skillOutraOrigem: string
   skillAtualizada: string
+  skillGlobalEditada: string
+  skillsRegistroIlegivel: string
   manutSkillEditada: (lado: string) => string
   manutIndisponivel: string
   manutSemPermissao: string
@@ -374,6 +376,8 @@ const EN: Catalogo = {
   setupBotForaDoPlano: 'This bot is not in the plan.',
   skillOutraOrigem: 'a skill with this name already exists there and was not installed by Team Panel: left as it is',
   skillAtualizada: 'updated (installed earlier by Team Panel)',
+  skillGlobalEditada: `you edited this skill after Team Panel installed it, so it was kept; the new text goes next to it in SKILL.team-panel-novo.md`,
+  skillsRegistroIlegivel: 'The record of installed skills (~/.orca-team-panel/skills-globais.json) cannot be read, so nothing was installed or removed. Fix or delete that file and try again.',
   manutSkillEditada: (lado) => `you edited this skill, so it was kept; the new text goes next to it in ${lado}`,
   manutIndisponivel: 'There is no team set up by Configure to update (team folder and kit-instalado.json not found).',
   manutSemPermissao: 'not updated: you did not tick this bot',
@@ -619,6 +623,8 @@ const PT_BR: Catalogo = {
   setupBotForaDoPlano: 'Este bot não está no plano.',
   skillOutraOrigem: 'já existe ali uma skill com este nome que não foi instalada pelo Team Panel: ficou como está',
   skillAtualizada: 'atualizada (instalada antes pelo Team Panel)',
+  skillGlobalEditada: `você editou esta skill depois que o Team Panel a instalou, então ela ficou como está; o texto novo vai ao lado, em SKILL.team-panel-novo.md`,
+  skillsRegistroIlegivel: 'O registro de skills instaladas (~/.orca-team-panel/skills-globais.json) não pôde ser lido, então nada foi instalado nem removido. Corrija ou apague esse arquivo e tente de novo.',
   manutSkillEditada: (lado) => `você editou esta skill, então ela ficou como está; o texto novo vai ao lado, em ${lado}`,
   manutIndisponivel: 'Não há equipe montada pelo Configurar para atualizar (pasta da equipe e kit-instalado.json não encontrados).',
   manutSemPermissao: 'não atualizada: você não marcou este bot',

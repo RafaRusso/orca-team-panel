@@ -129,7 +129,7 @@ export async function montaPlano(bruto: unknown, ctx: { existe?: (alvo: string) 
   }) : []
   const globais = await planoGlobais(e, ctx.destinosSkills ?? [])
   const miolo = { v: VERSAO_MODELOS, a: arquivos.map((a) => [a.alvo, a.tipo, sha(a.conteudo)]), x: e.especialistas.map((x) => [x.grupo, x.id, sha(x.contexto + x.funcao + x.quando)]), o: ofertas.map((o) => o.comando), s: soul.map((s) => [s.bot, sha(s.texto)]), r: ativas, g: globais.map((x) => [x.alvo, sha(x.conteudo)]) }
-  return { hash: sha(JSON.stringify(miolo)), operacoes, ofertas, regras, soul, problemas, skillsGlobais: globais.map(({ conteudo: _c, caminho: _p, ...x }) => x) }
+  return { hash: sha(JSON.stringify(miolo)), operacoes, ofertas, regras, soul, problemas, skillsGlobais: globais.map(({ conteudo: _c, caminho: _p, ...x }) => x), destinosSkills: (ctx.destinosSkills ?? []).map((d) => d.mostrar + (d.link ? ' (link)' : '')) }
 }
 
 /** Skills to install for the agents: only with a team folder (the pointer sends there) and the person's choice. */
