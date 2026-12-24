@@ -4,6 +4,8 @@
 
 Plugin local do Orca que mostra a sua equipe de bots e especialistas opcionais ao vivo: quem está trabalhando agora, quem espera por você, o histórico de cada membro e o fluxo de delegação separado por lado (por exemplo Pessoal e Trabalho).
 
+O Fluxo mostra um cartão ativo por sessão de especialista. Quando vários diários correspondem à mesma sessão neste computador, o mais recente por data de edição determina quem chamou o especialista. Uma sessão sem diário correspondente aparece sem ligação. Várias sessões da mesma pessoa contam como uma pessoa.
+
 - **Zero-state de fábrica:** abre imediatamente com os bots que você já tem no Orca (inclusive 0 bots, com estado vazio acolhedor). Nada é gravado em disco e nenhum especialista é criado até você escolher configurar uma pasta de equipe.
 - **Multiplataforma:** funciona em **Windows**, **macOS** e **Linux** em Node.js puro (sem PowerShell, sem Python, sem dependências externas).
 - **Bilíngue (EN + PT-BR):** acompanha automaticamente o idioma da IDE do Orca (`window.orca.locale`), com troca manual em **Configurar**.

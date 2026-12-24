@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.2
+
+Flow shows one active card per live specialist session. When several logs match the same session on this computer, the most recently edited one determines the caller. A session without a matching log appears without a caller. Multiple sessions count as one person.
+
+O Fluxo mostra um cartão ativo por sessão de especialista. Quando vários diários correspondem à mesma sessão neste computador, o mais recente por data de edição determina quem chamou o especialista. Uma sessão sem diário correspondente aparece sem ligação. Várias sessões da mesma pessoa contam como uma pessoa.
+
 ## 1.2.1
 
 Skills now reach the agents.

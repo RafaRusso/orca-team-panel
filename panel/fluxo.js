@@ -25,8 +25,6 @@ const bot = (s) => { const i = String(s ?? '').trim().toLowerCase(); return ORDE
 /** Origin of a delegation edge: you, a bot id, or null when unknown. */
 export const origem = (s) => USUARIO && String(s ?? '').trim().toLowerCase() === USUARIO ? 'voce' : bot(s)
 
-/** How long a recently finished worker stays visible in the flow linked to its caller. */
-export const RECENTE_MS = 15 * 60 * 1000
 /**
  * Splits `liga` output by side: one group per side with bots or workers, in config order, with "No side" last.
  * `lados` is the `{ id, nome }` list from the board; unknown side ids fall back to their id.
@@ -49,15 +47,18 @@ export function liga(membros, lado, agora = Date.now(), usuario = '') {
   })
   const soltos = []
   for (const m of vis) if (!m.bot) for (const x of m.fluxo) {
-    (ramos.find((r) => r.m.id === bot(x.chamadoPor))?.filhos ?? soltos).push({ m, x })
+    if (!x.pergunta && (!x.aberto || x.parado)) continue
+    const session = !x.pergunta && m.sessoes?.find(s => x.chat.toLowerCase() === `orca_session_id:${s.vivoSessao}`)
+    const target = (ramos.find((r) => r.m.id === bot(x.chamadoPor))?.filhos ?? soltos)
+    target.push({ m: { ...m, vivo: undefined, vivoSessao: undefined, vivoTitulo: undefined, vivoAgente: undefined, ...session }, x })
   }
-  // Live worker working/waiting without an open log entry: link to last caller if known, else detached.
-  for (const m of vis) if (!m.bot && m.vivo && !m.fluxo.length) {
-    (ramos.find((r) => r.m.id === bot(m.ultimo?.chamadoPor))?.filhos ?? soltos).push({ m, x: null })
-  }
-  // Recently finished worker stays briefly linked to the bot that called it.
-  for (const m of vis) if (!m.bot && !m.vivo && !m.fluxo.length && m.ultimo && !m.ultimo.aberto && agora - m.ultimo.mexido < RECENTE_MS) {
-    ramos.find((r) => r.m.id === bot(m.ultimo.chamadoPor))?.filhos.push({ m, x: m.ultimo })
+  // A session without a current log has no known caller.
+  for (const m of vis) if (!m.bot) {
+    for (const s of m.sessoes ?? (m.vivo && !m.fluxo.length ? [m] : [])) {
+      if (!m.fluxo.some(x => !x.pergunta && x.chat.toLowerCase() === 'orca_session_id:' + s.vivoSessao)) {
+        soltos.push({ m: { ...m, ...s }, x: null })
+      }
+    }
   }
   // Each edge reflects the status of work coming from that specific caller.
   const m_ = (r, p) => r.m.fluxo.filter((t) => origem(t.chamadoPor) === p).map(estado)

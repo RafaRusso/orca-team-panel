@@ -20,7 +20,8 @@ export type Novo = { lado: string; nome: string; id?: string; funcao: string; co
 export type Vivo = 'trabalhando' | 'esperando'
 /** Panel edit payload. Send only changed fields; empty string clears display overrides. Id never changes. */
 export type Edicao = { lado: string; id: string; nome?: string; emoji?: string | null; funcao?: string; quando?: string; grupo?: string; imagem?: string | null; removerImagem?: boolean }
-export type Membro = { vivoSessao?: string; semLinha?: boolean; vivoTitulo?: string; vivoAgente?: string; quando?: string; agenteBot?: string; mascote?: string; avatarChave?: string; vivo?: Vivo; grupo?: string; funcao?: string; emoji?: string; id: string; nome: string; lado: string; bot: boolean; total: number; ativos: Trabalho[]; fluxo: Trabalho[]; chats: { chat: string; aberto: boolean; mexido: number }[]; ultimo: Trabalho | null }
+export type Sessao = { vivo: Vivo; vivoSessao: string; vivoTitulo: string; vivoAgente: string }
+export type Membro = { sessoes?: Sessao[]; vivoSessao?: string; semLinha?: boolean; vivoTitulo?: string; vivoAgente?: string; quando?: string; agenteBot?: string; mascote?: string; avatarChave?: string; vivo?: Vivo; grupo?: string; funcao?: string; emoji?: string; id: string; nome: string; lado: string; bot: boolean; total: number; ativos: Trabalho[]; fluxo: Trabalho[]; chats: { pc?: string; chat: string; aberto: boolean; mexido: number }[]; ultimo: Trabalho | null }
 /** Groups from each side's equipe.md in file order, including empty ones. */
 export type Grupos = Record<string, string[]>
 export type LadoInfo = { id: string; nome: string; emoji: string }

@@ -6,7 +6,7 @@ import { posix, win32 } from 'node:path'
 import { BOTS } from './bots'
 import { localeEfetivo, t } from './i18n'
 import { TEMPOS } from './padroes'
-import type { Membro, Quadro, SemRegistro, Vivo } from './protocol'
+import type { Sessao, Membro, Quadro, SemRegistro, Vivo } from './protocol'
 
 /** Grace period before an active agent without an open log triggers the alert. */
 export const TOLERANCIA_MS = 90_000
@@ -150,7 +150,7 @@ export function conferente() {
     const cat = t(localeEfetivo())
     return ativos.flatMap((a): SemRegistro[] => {
       if (!desde.has(a.id)) desde.set(a.id, agora)
-      const dele = q.membros.flatMap((m) => m.chats.map((c) => ({ ...c, m }))).filter((c) => c.chat.toLowerCase() === `orca_session_id:${a.id}`)
+      const dele = q.membros.flatMap((m) => m.chats.map((c) => ({ ...c, m }))).filter((c) => (!c.pc || c.pc.toLowerCase() === q.pc.toLowerCase()) && c.chat.toLowerCase() === `orca_session_id:${a.id}`)
       if (dele.some((c) => c.aberto && agora - c.mexido < ESQUECIDA_MS)) return []
       const conta = Math.max(desde.get(a.id)!, ...dele.map((c) => c.mexido))
       if (agora - conta < TOLERANCIA_MS) return []
@@ -174,18 +174,64 @@ function maisRecente(ms: Membro[]): Membro | undefined {
   return [...ms].sort((a, b) => nota(b) - nota(a))[0]
 }
 
+/** A local session can be reused across logs. Resolve ownership before grouping by member. */
+function currentLogs(q: Quadro) {
+  const chosen = new Map<string, { m: Membro; file: string; time: number; key: string }>()
+  for (const m of q.membros) for (const x of m.fluxo) {
+    if (m.bot || !x.aberto || x.parado || x.pergunta || !x.chat || !x.pc ||
+        x.pc.toLowerCase() !== q.pc.toLowerCase()) continue
+    const chat = x.chat.toLowerCase()
+    const key = [x.arquivo, m.lado, m.id].join('/')
+    const prev = chosen.get(chat)
+    if (!prev || x.mexido > prev.time || (x.mexido === prev.time && key < prev.key)) {
+      chosen.set(chat, { m, file: x.arquivo, time: x.mexido, key })
+    }
+  }
+  return chosen
+}
+
 /** Live status per team member (`side/id`) reported by Orca right now, with or without an open log. */
-export function aoVivo(agentes: Agente[], q: Quadro, info?: Map<string, { titulo: string; agente: string; sessao: string }>): Map<string, Vivo> {
+export function aoVivo(agentes: Agente[], q: Quadro, info?: Map<string, { titulo: string; agente: string; sessao: string }>, sessions?: Map<string, Sessao[]>, chosen = currentLogs(q)): Map<string, Vivo> {
   const nomes = new Set(q.membros.map((m) => m.id)), r = new Map<string, Vivo>()
   for (const a of agentes) {
     const estado: Vivo | null = a.trabalhando ? 'trabalhando' : a.espera ? 'esperando' : null
     if (!estado) continue
-    const dele: Dele = q.membros.flatMap((m) => m.chats.map((c) => ({ ...c, m }))).filter((c) => c.chat.toLowerCase() === `orca_session_id:${a.id}`)
+    const dele: Dele = q.membros.flatMap((m) => m.chats.map((c) => ({ ...c, m }))).filter((c) => (!c.pc || c.pc.toLowerCase() === q.pc.toLowerCase()) && c.chat.toLowerCase() === `orca_session_id:${a.id}`)
     const { persona } = identifica(a, q, nomes, dele)
-    const dono = persona === null ? undefined : dele[0]?.m ?? maisRecente(q.membros.filter((m) => m.id === persona))
+    const dono = chosen.get('orca_session_id:' + a.id)?.m ??
+      (persona === null ? undefined : dele[0]?.m ?? maisRecente(q.membros.filter((m) => m.id === persona)))
     if (!dono) continue
     const chave = `${dono.lado}/${dono.id}`
+    if (sessions && !dono.bot) {
+      const list = sessions.get(chave) ?? []
+      list.push({ vivo: estado, vivoTitulo: a.titulo.slice(0, 120), vivoAgente: a.agente, vivoSessao: a.id })
+      sessions.set(chave, list)
+    }
     if (r.get(chave) !== 'trabalhando') { r.set(chave, estado); info?.set(chave, { titulo: a.titulo.slice(0, 120), agente: a.agente, sessao: a.id }) }
   }
   return r
+}
+
+/** Project the live snapshot onto fresh board records. History and alert inputs stay intact. */
+export function aplicarSessoes(q: Quadro, agentes: Agente[] | null) {
+  const sessions = new Map<string, Sessao[]>()
+  const info = new Map<string, { titulo: string; agente: string; sessao: string }>()
+  const chosen = currentLogs(q)
+  const vivos = aoVivo(agentes ?? [], q, info, sessions, chosen)
+  for (const m of q.membros) {
+    const key = m.lado + '/' + m.id
+    const i = info.get(key)
+    if (!i && !m.bot) { delete m.vivo; delete m.vivoSessao; delete m.vivoTitulo; delete m.vivoAgente }
+    if (i) Object.assign(m, { vivo: vivos.get(key), vivoTitulo: i.titulo, vivoAgente: i.agente, vivoSessao: i.sessao })
+    if (m.bot) continue
+    m.sessoes = sessions.get(key) ?? []
+    const live = new Set(m.sessoes.map(s => 'orca_session_id:' + s.vivoSessao))
+    const active = (x: Membro['fluxo'][number]) => {
+      const chat = x.chat.toLowerCase()
+      const winner = chosen.get(chat)
+      return live.has(chat) && winner?.m === m && winner.file === x.arquivo
+    }
+    m.ativos = m.ativos.filter(active)
+    m.fluxo = m.fluxo.filter(x => x.pergunta || active(x))
+  }
 }

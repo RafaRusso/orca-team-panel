@@ -2,7 +2,7 @@
 // Writes: the create, edit and setup assistant endpoints write to disk (inside the configured folders), and equipe.responder sends one reply with orca agent send,
 // only when the panel asks after the person clicks Send (the exact text was shown first).
 import type { OrcaWorkerApi } from 'orca/worker'
-import { aoVivo, conferente, listaAgentes, orcaEnvia, orcaJson, type Agente } from './agentes'
+import { aplicarSessoes, conferente, listaAgentes, orcaEnvia, orcaJson, type Agente } from './agentes'
 import { abreChat, abrir } from './abrir'
 import { erroDaConfig, estadoGeral, prepararBase, validarPasta } from './assistente'
 import { AGENTE_BOT, BOTS, botsForamCarregados, descobreBots, FUNCAO_BOT, NOME_BOT } from './bots'
@@ -110,13 +110,7 @@ export function iniciar(orca: OrcaWorkerApi, baseFixa?: string, dep: Partial<Dep
 
   const montar = async (): Promise<Quadro> => {
     const q = await lerQuadroBase(base, dep.casa)
-    if (q.ok && agentes) {
-      const info = new Map<string, { titulo: string; agente: string; sessao: string }>(), vivos = aoVivo(agentes, q, info)
-      for (const m of q.membros) {
-        const k = `${m.lado}/${m.id}`, v = vivos.get(k)
-        if (v) { m.vivo = v; const i = info.get(k); if (i) { m.vivoTitulo = i.titulo; m.vivoAgente = i.agente; m.vivoSessao = i.sessao } }
-      }
-    }
+    if (q.ok) aplicarSessoes(q, agentes)
     const alarme = !!base && configAtual().recursos.diario && configAtual().recursos.alarme
     return { ...q, conferido: (agentes !== null || proxima === 0) && !q.incompleto, semRegistro: alarme && q.ok && !q.incompleto && agentes ? confere(agentes, q) : [] }
   }

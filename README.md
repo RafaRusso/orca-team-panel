@@ -4,6 +4,8 @@
 
 A local-only Orca plugin that gives you a live view of your Orca bots and optional specialists: who is working right now, who is waiting for your input, each member's work history, and the delegation flow grouped by side (such as Personal and Work).
 
+Flow shows one active card per live specialist session. When several logs match the same session on this computer, the most recently edited one determines the caller. A session without a matching log appears without a caller. Multiple sessions count as one person.
+
 - **Zero-state out of the box:** opens immediately with the bots you already have in Orca (including 0 bots, with a clean empty state). Nothing is written to disk and no specialists are created until you choose to configure a team folder.
 - **Cross-platform:** works on **Windows**, **macOS**, and **Linux** using pure Node.js (no PowerShell, no Python, no external runtime dependencies).
 - **Bilingual (EN + PT-BR):** automatically follows Orca's IDE language (`window.orca.locale`) with a manual override in **Configure**.

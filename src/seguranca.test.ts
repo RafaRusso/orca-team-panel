@@ -235,7 +235,7 @@ test('public packaging, docs, manifest, and zero PowerShell / zero Drive referen
   const man = JSON.parse(manifestRaw)
   assert.equal(man.id, 'team-panel')
   assert.equal(man.name, 'Team Panel')
-  assert.equal(man.version, '1.2.1')
+  assert.equal(man.version, '1.2.2')
   assert.equal(man.license, 'MIT')
   assert.equal(man.publisher, undefined)
   assert.ok(!man.id.startsWith('orca-') && !man.name.startsWith('Orca'))

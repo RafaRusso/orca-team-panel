@@ -145,7 +145,7 @@ const rotulo = (e) => e === 'espera' ? T.espera : e === 'vivo' ? T.trabalhando :
 const quemAtivou = (x) => dados?.usuario && x.chamadoPor?.trim().toLowerCase() === dados.usuario.toLowerCase() ? T.voce : x.chamadoPor || T.naoRegistrado
 function noBase({ m, x, filhos = [] }, extra) {
   const e = estadoDe(m, x)
-  const alvo = `data-id="${t(m.id)}" data-lado-de="${t(m.lado)}"${x ? ` data-arquivo="${t(x.arquivo)}"` : ''}`
+  const alvo = !m.bot && !x && m.vivoSessao ? `data-agente="${t(m.vivoSessao)}" data-persona="${t(m.id)}" data-nome="${t(m.nome)}"` : `data-id="${t(m.id)}" data-lado-de="${t(m.lado)}"${x ? ` data-arquivo="${t(x.arquivo)}"` : ''}`
   const info = x
     ? `<span class="estado">${t(!x.aberto && !x.pergunta ? T.concluido : rotulo(e))} · ${t(agenteDe(m, x))}</span><span class="tarefa">${t(x.projeto)}: ${t(x.titulo)}</span><span class="por">${T.ativadoPorAs(t(quemAtivou(x)), t(hora(x.inicio)))}${noPc(x)}${m.bot && m.fluxo.length > 1 ? t(T.maisEmAberto(m.fluxo.length - 1)) : ''}</span>`
     : `<span class="estado">${m.vivo === 'trabalhando' ? T.trabalhando : m.vivo === 'esperando' ? T.esperandoResposta : filhos.length ? T.acompanhando : T.livre}${m.agenteBot || m.vivoAgente ? ' · ' + t(m.agenteBot || m.vivoAgente) : ''}</span>${m.vivoTitulo && !m.bot ? `<span class="tarefa">${t(m.vivoTitulo)}</span>` : ''}`

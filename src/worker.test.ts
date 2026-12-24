@@ -959,7 +959,7 @@ test('worker "🪨 Beto · Kiro · painel-equipe" trabalhando aparece no fluxo d
   await utimes(join(dPes, '2026-12-20-100000-host-b-0002.md'), new Date('2026-12-20T10:00:00'), new Date('2026-12-20T10:00:00'))
   r = await aplica()
   assert.deepEqual([...r.vivos], [['empresa/beto', 'trabalhando']], 'o lado da empresa, não o primeiro (pessoal)')
-  assert.deepEqual(noFluxo(r.q, 'empresa'), ['ora>beto:ao-vivo'], 'ligado a quem o ativou da última vez')
+  assert.deepEqual(noFluxo(r.q, 'empresa'), ['solto>beto:ao-vivo'], 'sem herdar o último chamador')
   assert.deepEqual(noFluxo(r.q, 'pessoal'), [])
   const m = r.q.membros.find((v) => v.id === 'beto' && v.lado === 'empresa')!
   assert.deepEqual([m.vivoTitulo, m.vivoAgente], ['🪨 Beto · Kiro · painel-equipe', 'kiro'], 'título do Orca: emoji, persona, agente e projeto')
@@ -976,7 +976,7 @@ test('worker "🪨 Beto · Kiro · painel-equipe" trabalhando aparece no fluxo d
 
 test('fluxo e retratos agrupados por lado; função do bot vem do Orca ou do painel; workers ligados ao bot no grupo dele', async () => {
   const { descobreBots, resumoDoPapel } = await import('./bots')
-  const { liga, agrupaFluxo, RECENTE_MS } = await import('../panel/fluxo.js')
+  const { liga, agrupaFluxo } = await import('../panel/fluxo.js')
   const { papel, agrupa } = await import('../panel/grupos.js')
   const { editar } = await import('./editar')
   const { readFile: ler } = await import('node:fs/promises')
@@ -994,7 +994,7 @@ test('fluxo e retratos agrupados por lado; função do bot vem do Orca ou do pai
   await writeFile(join(luis, '2026-12-22-100000-host-a-0001.md'), ent('em andamento', 'Ora'))
   await writeFile(join(sonia, '2026-12-22-100000-host-a-0001.md'), ent('concluído (2026-12-22 10:05)', 'Ora'))
   await writeFile(join(beto, '2026-12-22-100000-host-a-0001.md'), ent('concluído (2026-12-22 10:05)', 'Ora'))
-  await utimes(join(beto, '2026-12-22-100000-host-a-0001.md'), new Date(Date.now() - 3 * RECENTE_MS), new Date(Date.now() - 3 * RECENTE_MS))
+  await utimes(join(beto, '2026-12-22-100000-host-a-0001.md'), new Date(Date.now() - 3 * (15 * 60_000)), new Date(Date.now() - 3 * (15 * 60_000)))
   const q = await quadro(b, casa)
   // função do bot: a do Orca; o painel pode trocar e limpar
   const fn = (id: string) => q.membros.find((m) => m.id === id && m.bot)!.funcao
@@ -1011,11 +1011,11 @@ test('fluxo e retratos agrupados por lado; função do bot vem do Orca ou do pai
   const grupos = agrupaFluxo({ ramos, soltos }, q2.lados)
   assert.deepEqual(grupos.map((g: { lado: string; titulo: string; ramos: { m: { id: string } }[] }) => `${g.titulo}:${g.ramos.map((r) => r.m.id).join('+')}`), ['Pessoal:bia+kai', 'Empresa:ora+zeca', 'Sem lado:perdido'])
   const ora = ramos.find((r: { m: { id: string } }) => r.m.id === 'ora')
-  assert.deepEqual(ora.filhos.map((f: { m: { id: string }; x: { aberto: boolean } }) => `${f.m.id}:${f.x.aberto ? 'aberto' : 'concluído'}`).sort(), ['luis:aberto', 'sonia:concluído'], 'workers dentro do grupo do bot que os ativou; o concluído há muito tempo sai')
+  assert.deepEqual(ora.filhos.map((f: { m: { id: string }; x: { aberto: boolean } }) => `${f.m.id}:${f.x.aberto ? 'aberto' : 'concluído'}`).sort(), ['luis:aberto'], 'workers dentro do grupo do bot que os ativou; concluídos saem imediatamente')
   assert.equal(grupos[1].ramos.some((r: { m: { id: string } }) => r.m.id === 'ora'), true)
   assert.deepEqual(agrupaFluxo(liga(q2.membros, 'empresa'), q2.lados).map((g: { lado: string }) => g.lado), ['empresa'], 'filtro Empresa: só o grupo da empresa')
   assert.deepEqual(agrupaFluxo({ ramos: [], soltos: [] }), [])
-  assert.equal(liga(q2.membros, 'tudo', Date.now() + 2 * RECENTE_MS).ramos.find((r: { m: { id: string } }) => r.m.id === 'ora').filhos.length, 1, 'passado o prazo, só o que está em aberto')
+  assert.equal(liga(q2.membros, 'tudo', Date.now() + 2 * (15 * 60_000)).ramos.find((r: { m: { id: string } }) => r.m.id === 'ora').filhos.length, 1, 'passado o prazo, só o que está em aberto')
   // retratos: bots separados por lado, cada um no grupo Bots do seu lado
   for (const l of ['pessoal', 'empresa']) assert.deepEqual(agrupa(q2.membros.filter((m) => m.lado === l), []).filter((g: { nome: string }) => g.nome === 'Bots').map((g: { ms: { id: string }[] }) => g.ms.map((m) => m.id)), [l === 'pessoal' ? ['bia', 'kai'] : ['ora', 'zeca']])
   // o painel usa tudo isso e não tem mais o texto fixo
@@ -1586,3 +1586,59 @@ test('S1/R1: first boot on PT-BR OS with EN IDE recomputes in-memory defaults an
   }
 })
 
+
+test('flow isolates sessions and leaves unmatched work detached', async () => {
+  const { liga } = await import('../panel/fluxo.js')
+  const bot = { id: 'lead', bot: true, lado: 'a', fluxo: [], chats: [] }
+  const entry = (id: string, pc = 'local') => ({ arquivo: id, chat: id && 'orca_session_id:' + id, pc, aberto: true, chamadoPor: 'lead', mexido: Date.now() })
+  const fluxo = [entry('one'), entry('two'), entry('idle'), entry(''), entry('remote', 'other'), { ...entry('old'), parado: true }, { ...entry('ask'), aberto: false, pergunta: '?' }]
+  const m: any = { id: 'dev', lado: 'a', fluxo, ativos: fluxo.slice(0,-1), chats: fluxo, ultimo: fluxo[2] }
+  const q: any = { pc: 'local', membros: [bot, m] }
+  const agents = ['one','two','free','remote'].map(id => ({ id, titulo: 'Dev', agente: 'test', espaco: '', trabalhando: id !== 'two', espera: id === 'two' }))
+  const { aplicarSessoes } = await import('./agentes')
+  aplicarSessoes(q, agents)
+  const { ramos, soltos } = liga(q.membros, 'tudo')
+  assert.deepEqual(ramos[0].filhos.map((f: any) => f.x.arquivo), ['one','two','ask'])
+  assert.deepEqual(soltos.map((f: any) => f.m.vivoSessao), ['free','remote'])
+  assert.equal(m.ultimo.arquivo, 'idle')
+  assert.deepEqual(ramos[0].filhos.map((f: any) => f.m.vivo), ['trabalhando','esperando',undefined])
+  assert.equal(m.ativos.length, 2)
+  const check = conferente()
+  check(agents, q, Date.now())
+  assert.deepEqual(check(agents, q, Date.now() + TOLERANCIA_MS + 10).map(a => a.id), ['free','remote'])
+  const stopped = { ...m, vivo: undefined, fluxo, ativos: fluxo.slice(0,-1) }
+  aplicarSessoes({ ...q, membros: [stopped] }, [])
+  assert.deepEqual(stopped.fluxo.map((x: any) => x.arquivo), ['ask'])
+})
+
+test('one current log per local session across order, ties, questions and shutdown', async () => {
+  const { aplicarSessoes } = await import('./agentes')
+  const { liga, situacao } = await import('../panel/fluxo.js')
+  const agents = ['one', 'two'].map(id => ({ id, titulo: 'Dev', agente: 'test', espaco: '', trabalhando: true }))
+  const entry = (arquivo: string, mexido: number, chamadoPor: string, id = 'one') => ({
+    arquivo, mexido, chamadoPor, chat: 'orca_session_id:' + id, pc: 'Local', aberto: true
+  })
+  for (const tie of [false, true]) for (const reverse of [false, true]) {
+    const logs = [entry(tie ? 'a' : 'z', 100, 'lead'), entry('b', tie ? 100 : 50, 'old'),
+      entry('c', 120, 'lead', 'two'), { ...entry('q', 150, 'old'), aberto: false, pergunta: '?' },
+      { ...entry('remote', 200, 'old'), pc: 'other' }]
+    if (reverse) logs.reverse()
+    const m: any = { id: 'dev', lado: 'a', fluxo: logs, ativos: logs.filter(x => x.aberto), chats: logs, total: logs.length }
+    const bots = ['lead','old'].map(id => ({ id, bot: true, lado: 'a', fluxo: [], ativos: [], chats: [] }))
+    const q: any = { pc: 'local', membros: [...bots, m] }
+    aplicarSessoes(q, agents)
+    assert.deepEqual(m.ativos.map((x: any) => x.arquivo).sort(), tie ? ['a','c'] : ['c','z'])
+    const { ramos, soltos } = liga(q.membros, 'tudo')
+    assert.equal(soltos.length, 0)
+    assert.equal(ramos[0].filhos.length, 2)
+    assert.equal(ramos[1].filhos.length, 1)
+    assert.equal(ramos[1].filhos[0].m.vivo, undefined)
+    assert.equal(ramos[1].filhos[0].m.vivoSessao, undefined)
+    assert.equal(q.membros.filter((x: any) => situacao(x) === 'trabalhando').length, 1)
+    aplicarSessoes(q, [])
+    assert.equal(situacao(m), 'espera')
+    assert.deepEqual(m.ativos, [])
+    assert.deepEqual(m.fluxo.map((x: any) => x.arquivo), ['q'])
+    assert.equal(m.chats.length, 5)
+  }
+})
